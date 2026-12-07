@@ -5,7 +5,7 @@ User, login-security, role-assignment, backup and restore actions are filled
 in by the later story patches.
 """
 from models.system_admin_schema import (
-    AssetCategoryCreate, AssetCategoryUpdate, Role,
+    AssetCategoryCreate, AssetCategoryUpdate, Role, UserCreate,
 )
 from services import system_admin_service as admin
 
@@ -73,7 +73,22 @@ class AdminMenu:
         raise NotImplementedError("Apply the story #24 patch to view a user.")
 
     def create_user(self):
-        raise NotImplementedError("Apply the story #20 patch to create a user.")
+        """Create an account (#20). The password is typed twice and checked against the password
+        rule.
+        """
+        username = ask("Username (3-50 characters)")
+        full_name = ask("Full name")
+        email = ask("Email")
+        role = ask_choice("Role", ROLES)
+        employee_id = ask("Employee ID (e.g. E002)", required=role == "Employee")
+        out("Password: at least 8 characters with a letter and a number.")
+        password = ask_secret("Password", confirm=True)
+        data = UserCreate(username=username, full_name=full_name, email=email, role=role,
+                          password=password, employee_id=employee_id)
+        user = self.users.create_user(data.username, data.full_name, str(data.email), data.role.value,
+                                      password=data.password, employee_id=data.employee_id,
+                                      performed_by=self.actor_id)
+        out(f"  Created user {user.user_id} ({user.username}, {user.role}).")
 
     def edit_user(self):
         raise NotImplementedError("Apply the story #21 patch to edit a user.")

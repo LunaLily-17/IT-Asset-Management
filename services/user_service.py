@@ -59,11 +59,20 @@ class UserService:
         return self.repository.get_by_username(username)
 
     # US-SA-01: Create a user account
-    def create_user(self, username, full_name, email, role):
+    def create_user(self, username, full_name, email, role, password=None,
+                    employee_id=None, performed_by=None):
         self._validate(username, full_name, email, role)
         users = self.repository.get_all()
         if any(u.username.casefold() == username.strip().casefold() for u in users):
             raise ValueError("That username is already in use.")
+        if any(u.email.casefold() == email.strip().casefold() for u in users):
+            raise ValueError("That email address is already in use.")
+
+        password_hash = None
+        if password is not None:
+            self.validate_password(password)
+            from services.auth_service import hash_password
+            password_hash = hash_password(password)
 
         user = User(
             user_id=self.repository.next_id(),
@@ -72,8 +81,12 @@ class UserService:
             email=email.strip(),
             role=role.strip(),
             active=True,
+            employee_id=employee_id.strip() if employee_id else None,
+            password_hash=password_hash,
         )
-        return self.repository.add(user)
+        created = self.repository.add(user)
+        self.audit("USER_CREATED", performed_by, target_user_id=created.user_id, role=created.role)
+        return created
 
     # US-SA-02: Edit user account details
     def update_user(self, user_id, username, full_name, email, role):

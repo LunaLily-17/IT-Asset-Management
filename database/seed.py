@@ -4,7 +4,7 @@
     python -m database.seed --reset    # wipes runtime data first
 
 Demo logins all use the password in ITAM_SEED_PASSWORD (default: Passw0rd!23)
-once story #20 (create user with password) has been applied.
+The same password is given to every demo account.
 """
 import argparse
 import os
@@ -44,8 +44,8 @@ def _seed_users(users: UserService, password: str) -> None:
     if users.list_users():
         return
     for username, full_name, email, role, employee_id in DEMO_USERS:
-        # password= is accepted once story #20 extends create_user.
-        users.create_user(username, full_name, email, role)
+        users.create_user(username, full_name, email, role, password=password,
+                          employee_id=employee_id, performed_by="seed")
 
 
 def main() -> None:
