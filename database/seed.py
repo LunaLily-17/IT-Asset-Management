@@ -1,11 +1,11 @@
-"""Load demo System Administrator data so the API and terminal can be tried.
+"""Seed script to populate starter data for CLI.
 
-    python -m database.seed            # only fills an empty database
-    python -m database.seed --reset    # wipes runtime data first
+Usage:
+    python -m database.seed            
+    python -m database.seed --reset    
 
-Demo logins all use the password in ITAM_SEED_PASSWORD (default: Passw0rd!23)
-The same password is given to every demo account.
 """
+
 import argparse
 import os
 
@@ -14,6 +14,7 @@ from database.user_repository import UserRepository, default_users_file
 from services.system_admin_service import seed_reference_data
 from services.user_service import UserService
 
+# Sample accounts covering each roles
 DEMO_USERS = [
     # username, full name, email, role, employee_id
     ("tino", "Tino Joseph", "tino@example.com", "System Administrator", None),
@@ -25,14 +26,14 @@ DEMO_USERS = [
 
 
 def reset() -> None:
-    """Delete the runtime JSON files so the next seed starts from nothing."""
-    for path in (db_json.DB_FILE_PATH, default_users_file()):
-        if os.path.exists(path):
-            os.remove(path)
+    """Remove existing runtime JSON files so seeding starts with a clean slate."""
+    for file_path in (db_json.DB_FILE_PATH, default_users_file()):
+        if os.path.exists(file_path):
+            os.remove(file_path)
 
 
 def seed(password: str) -> None:
-    """Fill the database with demo users and reference data. Safe to run twice."""
+    """Populate reference data and demo users. Safe to re-run without duplicates."""
     db_json.load_db()
     seed_reference_data()
     users = UserService(UserRepository())
@@ -40,27 +41,46 @@ def seed(password: str) -> None:
 
 
 def _seed_users(users: UserService, password: str) -> None:
-    """One login per role, created through UserService."""
+    """Create one demo account per role if the user store is currently empty."""
     if users.list_users():
         return
+
     for username, full_name, email, role, employee_id in DEMO_USERS:
-        users.create_user(username, full_name, email, role, password=password,
-                          employee_id=employee_id, performed_by="seed")
+        users.create_user(
+            username,
+            full_name,
+            email,
+            role,
+            password=password,
+            employee_id=employee_id,
+            performed_by="seed",
+        )
 
 
 def main() -> None:
-    """Command-line entry point: `python -m database.seed [--reset]`."""
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--reset", action="store_true", help="delete existing runtime data first")
+    """CLI entry point for `python -m database.seed [--reset]`."""
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument(
+        "--reset",
+        action="store_true",
+        help="delete existing runtime data files before seeding",
+    )
     args = parser.parse_args()
+
     if args.reset:
         reset()
-    password = os.getenv("ITAM_SEED_PASSWORD", "Passw0rd!23")
-    seed(password)
+
+    seed_password = os.getenv("ITAM_SEED_PASSWORD", "Passw0rd!23")
+    seed(seed_password)
+
     print(f"Seeded data in {db_json.DB_FILE_PATH.parent}")
     print("Demo accounts:")
     for username, _, _, role, employee_id in DEMO_USERS:
-        print(f"  {username:<9} {role}" + (f" ({employee_id})" if employee_id else ""))
+        badge = f" ({employee_id})" if employee_id else ""
+        print(f"  {username:<9} {role}{badge}")
 
 
 if __name__ == "__main__":
