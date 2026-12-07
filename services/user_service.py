@@ -112,9 +112,11 @@ class UserService:
         return updated
 
     # US-SA-03: Deactivate a user account (retain the record)
-    def deactivate_user(self, user_id):
+    def deactivate_user(self, user_id, performed_by=None):
         user = self.repository.get_by_id(user_id)
         if user is None:
             raise LookupError("User account was not found.")
         user.active = False
-        return self.repository.update(user)
+        updated = self.repository.update(user)
+        self.audit("USER_DEACTIVATED", performed_by, target_user_id=updated.user_id)
+        return updated

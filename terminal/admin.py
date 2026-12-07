@@ -102,7 +102,16 @@ class AdminMenu:
         out(f"  Saved changes to user {updated.user_id} ({updated.username}).")
 
     def deactivate_user(self):
-        raise NotImplementedError("Apply the story #22 patch to deactivate a user.")
+        """Deactivate an account (#22). The record is kept for the audit trail; it just can't log
+        in.
+        """
+        user = self._pick_user()
+        if str(user.user_id) == str(self.actor_id):
+            raise ValueError("You cannot deactivate your own account.")
+        if not ask_yes_no(f"Deactivate {user.username} ({user.full_name})? The record is kept", default=False):
+            raise Back()
+        self.users.deactivate_user(user.user_id, performed_by=self.actor_id)
+        out(f"  {user.username} is now inactive and can no longer log in.")
 
     def assign_role(self):
         raise NotImplementedError("Apply the story #23 patch to assign a role.")
