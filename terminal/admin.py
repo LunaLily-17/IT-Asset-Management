@@ -1,0 +1,173 @@
+"""System Administrator menu (stories #20-#28 plus roles and reference data).
+
+This shared setup wires the menu structure and the reference-data actions.
+User, login-security, role-assignment, backup and restore actions are filled
+in by the later story patches.
+"""
+from models.system_admin_schema import (
+    AssetCategoryCreate, AssetCategoryUpdate, Role,
+)
+from services import system_admin_service as admin
+
+from .ui import (
+    Back, ask, ask_choice, ask_int, ask_list, ask_secret, ask_yes_no, details, out, run_menu, table,
+)
+
+ROLES = [role.value for role in Role]
+USER_COLUMNS = [("user_id", "ID"), ("username", "Username"), ("full_name", "Name"), ("role", "Role"),
+                ("active", "Active"), ("employee_id", "Emp ID"), ("locked_until", "Locked until")]
+USER_FIELDS = [("user_id", "User ID"), ("username", "Username"), ("full_name", "Full name"),
+               ("email", "Email"), ("role", "Role"), ("active", "Active"), ("employee_id", "Employee ID"),
+               ("failed_login_attempts", "Failed logins"), ("locked_until", "Locked until"),
+               ("last_login_at", "Last login")]
+
+
+class AdminMenu:
+    """Menus for the System Administrator (stories #20-#28).
+
+    `actor_id` is the logged-in user's ID; it is passed to every service call as
+    `performed_by` so the audit log shows who did what.
+    """
+
+    def __init__(self, session, users):
+        self.session = session
+        self.users = users
+        self.actor_id = session["user_id"]
+
+    def run(self):
+        run_menu(f"System Administrator - {self.session['full_name']}", [
+            ("User accounts", self.user_menu),
+            ("Login security (locked accounts)", self.security_menu),
+            ("Roles and permissions", self.roles_menu),
+            ("Reference data (asset categories, statuses)", self.reference_menu),
+            ("Backup and restore", self.backup_menu),
+        ], top_level=True)
+
+    # ---- user accounts (#20-#24) -------------------------------------
+    def user_menu(self):
+        run_menu("User accounts", [
+            ("List all users (#24)", self.list_users),
+            ("Search users (#24)", self.search_users),
+            ("View a user", self.view_user),
+            ("Create a user account (#20)", self.create_user),
+            ("Edit a user account (#21)", self.edit_user),
+            ("Deactivate a user account (#22)", self.deactivate_user),
+            ("Assign a role (#23)", self.assign_role),
+            ("Reset a user's password", self.reset_password),
+        ])
+
+    def _pick_user(self):
+        user_id = ask_int("User ID (see 'List all users')", minimum=1)
+        user = self.users.get_user(user_id)
+        if user is None:
+            raise LookupError(f"No user account has ID {user_id}.")
+        return user
+
+    def list_users(self):
+        raise NotImplementedError("Apply the story #24 patch to list users.")
+
+    def search_users(self):
+        raise NotImplementedError("Apply the story #24 patch to search users.")
+
+    def view_user(self):
+        raise NotImplementedError("Apply the story #24 patch to view a user.")
+
+    def create_user(self):
+        raise NotImplementedError("Apply the story #20 patch to create a user.")
+
+    def edit_user(self):
+        raise NotImplementedError("Apply the story #21 patch to edit a user.")
+
+    def deactivate_user(self):
+        raise NotImplementedError("Apply the story #22 patch to deactivate a user.")
+
+    def assign_role(self):
+        raise NotImplementedError("Apply the story #23 patch to assign a role.")
+
+    def reset_password(self):
+        raise NotImplementedError("Apply the story #25 patch to reset a password.")
+
+    # ---- login security (#25/#26) ------------------------------------
+    def security_menu(self):
+        run_menu("Login security", [
+            ("List locked accounts (#26)", self.locked_accounts),
+            ("Unlock an account (#26)", self.unlock_account),
+        ])
+
+    def locked_accounts(self):
+        raise NotImplementedError("Apply the story #26 patch to list locked accounts.")
+
+    def unlock_account(self):
+        raise NotImplementedError("Apply the story #26 patch to unlock an account.")
+
+    # ---- roles and permissions (#23) ---------------------------------
+    def roles_menu(self):
+        run_menu("Roles and permissions", [
+            ("View roles and permissions", self.view_roles),
+            ("Change a role's permissions", self.update_permissions),
+        ])
+
+    def view_roles(self):
+        table(admin.get_all_roles(), [("role_id", "Role"), ("permissions", "Permissions")], max_width=90)
+
+    def update_permissions(self):
+        raise NotImplementedError("Apply the story #23 patch to change role permissions.")
+
+    # ---- reference data (shared setup; no separate user story) --------
+    def reference_menu(self):
+        run_menu("Reference data", [
+            ("List asset categories", self.list_categories),
+            ("Add an asset category", self.add_category),
+            ("Update an asset category", self.update_category),
+            ("List asset statuses", self.list_statuses),
+        ])
+
+    def list_categories(self):
+        table(admin.get_asset_categories(), [("category_id", "ID"), ("name", "Name"), ("code", "Code"),
+                                             ("is_active", "Active"), ("description", "Description")])
+
+    def add_category(self):
+        data = AssetCategoryCreate(name=ask("Name"), code=ask("Code (letters, numbers, - or _)"),
+                                   description=ask("Description", required=False))
+        created = admin.create_asset_category(data.name, data.code, data.description, performed_by=self.actor_id)
+        out(f"  Added category {created['category_id']}: {created['name']} ({created['code']}).")
+
+    def update_category(self):
+        """Edit an asset category (reference data). Blank answers keep the current value."""
+        category_id = ask_int("Category ID", minimum=1)
+        out("Press Enter to leave a field unchanged.")
+        changes = {}
+        name = ask("New name", required=False)
+        description = ask("New description", required=False)
+        status = ask_choice("Status (Enter to keep)", ["Active", "Inactive"], required=False)
+        if name:
+            changes["name"] = name
+        if description:
+            changes["description"] = description
+        if status:
+            changes["is_active"] = status == "Active"
+        if not changes:
+            raise ValueError("Nothing to change.")
+        data = AssetCategoryUpdate(**changes)
+        updated = admin.update_asset_category(category_id, data.model_dump(exclude_unset=True), performed_by=self.actor_id)
+        out(f"  Saved category {updated['category_id']}: {updated['name']} (active: {updated['is_active']}).")
+
+    def list_statuses(self):
+        table(admin.get_asset_statuses(), [("value", "Status")])
+
+    # ---- backup and restore (#27/#28) --------------------------------
+    def backup_menu(self):
+        run_menu("Backup and restore", [
+            ("Create a backup (#27)", self.create_backup),
+            ("List backups", self.list_backups),
+            ("Restore from a backup (#28)", self.restore_backup),
+        ])
+
+    def create_backup(self):
+        raise NotImplementedError("Apply the story #27 patch to create a backup.")
+
+    def list_backups(self):
+        raise NotImplementedError("Apply the story #27 patch to list backups.")
+
+    def restore_backup(self):
+        raise NotImplementedError("Apply the story #28 patch to restore a backup.")

@@ -3,3 +3,11 @@
 __pycache__/
 *.pyc
 .env
+# runtime data (created by the app / seed script)
+database/itam_db.json
+database/users.json
+database/backups/
+*.tmp
+.coverage
+htmlcov/
+exports/

@@ -1,0 +1,101 @@
+"""Business logic for System Administrator user-account tasks."""
+import re
+
+from models.user import User
+from database.user_repository import UserRepository
+
+VALID_ROLES = {
+    "Asset Manager",
+    "Employee",
+    "System Administrator",
+    "Auditor",
+}
+
+PASSWORD_MIN_LENGTH = 8
+
+
+def _no_audit(*_args, **_kwargs):
+    return None
+
+
+class UserService:
+    def __init__(self, repository=None, audit_logger=None):
+        self.repository = repository or UserRepository()
+        # The API passes audit_service.record_event in; unit tests can leave it out.
+        self.audit = audit_logger or _no_audit
+
+    @staticmethod
+    def _validate(username, full_name, email, role):
+        if not all(str(value or "").strip() for value in (username, full_name, email, role)):
+            raise ValueError("All fields are required.")
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email.strip()):
+            raise ValueError("Please enter a valid email address.")
+        if role.strip() not in VALID_ROLES:
+            raise ValueError("Please select a valid system role.")
+
+    @staticmethod
+    def validate_password(password):
+        if password is None or len(password) < PASSWORD_MIN_LENGTH:
+            raise ValueError(f"Password must be at least {PASSWORD_MIN_LENGTH} characters.")
+        if not password.isprintable():
+            raise ValueError("Password cannot contain control characters.")
+        # [0-9] rather than \d: in Python \d also matches other scripts' digits.
+        if not re.search(r"[A-Za-z]", password) or not re.search(r"[0-9]", password):
+            raise ValueError("Password must contain at least one letter and one number.")
+
+    def _require(self, user_id):
+        user = self.repository.get_by_id(user_id)
+        if user is None:
+            raise LookupError("User account was not found.")
+        return user
+
+    def list_users(self):
+        return self.repository.get_all()
+
+    def get_user(self, user_id):
+        return self.repository.get_by_id(user_id)
+
+    def get_by_username(self, username):
+        return self.repository.get_by_username(username)
+
+    # US-SA-01: Create a user account
+    def create_user(self, username, full_name, email, role):
+        self._validate(username, full_name, email, role)
+        users = self.repository.get_all()
+        if any(u.username.casefold() == username.strip().casefold() for u in users):
+            raise ValueError("That username is already in use.")
+
+        user = User(
+            user_id=self.repository.next_id(),
+            username=username.strip(),
+            full_name=full_name.strip(),
+            email=email.strip(),
+            role=role.strip(),
+            active=True,
+        )
+        return self.repository.add(user)
+
+    # US-SA-02: Edit user account details
+    def update_user(self, user_id, username, full_name, email, role):
+        existing = self.repository.get_by_id(user_id)
+        if existing is None:
+            raise LookupError("User account was not found.")
+
+        self._validate(username, full_name, email, role)
+        for user in self.repository.get_all():
+            if user.user_id != existing.user_id and user.username.casefold() == username.strip().casefold():
+                raise ValueError("That username is already in use.")
+
+        existing.username = username.strip()
+        existing.full_name = full_name.strip()
+        existing.email = email.strip()
+        existing.role = role.strip()
+        return self.repository.update(existing)
+
+    # US-SA-03: Deactivate a user account (retain the record)
+    def deactivate_user(self, user_id):
+        user = self.repository.get_by_id(user_id)
+        if user is None:
+            raise LookupError("User account was not found.")
+        user.active = False
+        return self.repository.update(user)
