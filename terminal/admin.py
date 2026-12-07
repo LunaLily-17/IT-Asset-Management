@@ -64,13 +64,18 @@ class AdminMenu:
         return user
 
     def list_users(self):
-        raise NotImplementedError("Apply the story #24 patch to list users.")
+        table([u.to_public_dict() for u in self.users.list_users()], USER_COLUMNS)
 
     def search_users(self):
-        raise NotImplementedError("Apply the story #24 patch to search users.")
+        text = ask("Name, username or email contains", required=False)
+        role = ask_choice("Role (Enter for any)", ROLES, required=False)
+        status = ask_choice("Status (Enter for any)", ["Active", "Inactive"], required=False)
+        active = None if status is None else status == "Active"
+        found = self.users.search_users(search=text, role=role, active=active)
+        table([u.to_public_dict() for u in found], USER_COLUMNS)
 
     def view_user(self):
-        raise NotImplementedError("Apply the story #24 patch to view a user.")
+        details(self._pick_user().to_public_dict(), USER_FIELDS)
 
     def create_user(self):
         """Create an account (#20). The password is typed twice and checked against the password

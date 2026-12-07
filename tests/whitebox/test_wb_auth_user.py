@@ -95,3 +95,18 @@ def test_default_audit_logger_is_noop(tmp_path, rec):
     u = s.create_user("zed", "Zed", "z@e.com", "Employee")
     rec(U + "__init__ (_no_audit)", "no audit_logger", "user created", u.username)
     assert u.user_id == 1
+
+
+@pytest.mark.parametrize("cid,kwargs,expected", [
+    pytest.param("WB-USR-13", {}, ["amy", "bob"], id="WB-USR-13"),
+    pytest.param("WB-USR-14", {"role": "Auditor"}, ["bob"], id="WB-USR-14"),
+    pytest.param("WB-USR-15", {"active": False}, ["bob"], id="WB-USR-15"),
+    pytest.param("WB-USR-16", {"search": "pond"}, ["amy"], id="WB-USR-16"),
+    pytest.param("WB-USR-17", {"search": "e9"}, ["amy"], id="WB-USR-17"),
+])
+def test_search_branches(svc, rec, cid, kwargs, expected):
+    svc.create_user("bob", "Bob", "bob@e.com", "Auditor")
+    svc.deactivate_user(2)
+    got = [u.username for u in svc.search_users(**kwargs)]
+    rec(U + "search_users", kwargs, expected, got)
+    assert got == expected

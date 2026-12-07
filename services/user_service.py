@@ -135,3 +135,20 @@ class UserService:
         self.audit("USER_ROLE_ASSIGNED", performed_by, target_user_id=updated.user_id,
                    previous_role=previous, new_role=role)
         return updated
+
+    # US-SA-05: View and search user accounts
+    def search_users(self, search=None, role=None, active=None):
+        needle = str(search).strip().casefold() if search else None
+        results = []
+        for user in self.repository.get_all():
+            if role is not None and user.role != role:
+                continue
+            if active is not None and user.active != active:
+                continue
+            if needle and not any(
+                needle in str(value or "").casefold()
+                for value in (user.username, user.full_name, user.email, user.employee_id)
+            ):
+                continue
+            results.append(user)
+        return sorted(results, key=lambda u: u.user_id)
