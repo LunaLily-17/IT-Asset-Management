@@ -120,3 +120,18 @@ class UserService:
         updated = self.repository.update(user)
         self.audit("USER_DEACTIVATED", performed_by, target_user_id=updated.user_id)
         return updated
+
+    # US-SA-04: Assign a role to a user
+    def assign_role(self, user_id, role, performed_by=None):
+        user = self._require(user_id)
+        if not user.active:
+            raise ValueError("Roles cannot be assigned to an inactive account.")
+        role = str(role or "").strip()
+        if role not in VALID_ROLES:
+            raise ValueError("Please select a valid system role.")
+        previous = user.role
+        user.role = role
+        updated = self.repository.update(user)
+        self.audit("USER_ROLE_ASSIGNED", performed_by, target_user_id=updated.user_id,
+                   previous_role=previous, new_role=role)
+        return updated

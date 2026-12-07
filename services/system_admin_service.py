@@ -1,7 +1,7 @@
 """System Administrator: role permissions, reference data, backup and restore.
 
 This shared setup adds exceptions, default roles/categories, and reference-data
-helpers. Role-permission updates, backup and restore are added in later stories.
+helpers. Backup and restore are added in later stories.
 """
 from copy import deepcopy
 
@@ -82,6 +82,38 @@ def get_role_permissions(role_id: str) -> dict:
     if permissions is None:
         raise NotFound("Role not found")
     return {"role_id": role_id, "role_name": role_id, "permissions": list(permissions)}
+
+
+def update_role_permissions(role_id: str, permissions: list[str], performed_by=None) -> dict:
+    """Replace a role's permission list (#23). Only permissions the app defines are accepted, and
+    the change is rolled back if saving fails.
+    """
+    with db_json.DB_LOCK:
+        if role_id not in db_json.DB["role_permissions"]:
+            raise NotFound("Role not found")
+
+        # Only permissions defined by the application can be assigned.
+        allowed = {p for perms in DEFAULT_ROLE_PERMISSIONS.values() for p in perms}
+        invalid = set(permissions) - allowed
+        if invalid:
+            raise ValueError(f"Unknown permissions: {sorted(invalid)}")
+
+        cleaned = sorted(set(permissions))
+        previous = db_json.DB["role_permissions"][role_id]
+        db_json.DB["role_permissions"][role_id] = cleaned
+        entry = audit_service.new_audit_entry(
+            "ROLE_PERMISSIONS_UPDATED", performed_by, role=role_id,
+            previous_permissions=previous, new_permissions=cleaned,
+        )
+        db_json.DB["audit_logs"][entry["audit_id"]] = entry
+        try:
+            db_json.save_db()
+        except Exception:
+            db_json.DB["role_permissions"][role_id] = previous
+            db_json.DB["audit_logs"].pop(entry["audit_id"], None)
+            raise
+    return {"role_id": role_id, "role_name": role_id, "permissions": cleaned}
+
 
 
 # ---- asset categories and reference values -----------------------------

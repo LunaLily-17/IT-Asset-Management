@@ -110,3 +110,14 @@ def test_user_repository_update_missing_and_unknown_fields(tmp_path, rec):
     rec("database/user_repository.py::update / models/user.py::User.from_dict", "unknown user; extra key",
         "LookupError; loads 'a'", got)
     assert got == "a"
+
+
+def test_update_permissions_rolls_back(data_dir, rec):
+    """WB-ADM-03: save failure restores previous permissions and drops the audit entry."""
+    admin.seed_reference_data()
+    before = list(db_json.DB["role_permissions"]["Auditor"])
+    with patch.object(db_json, "save_db", side_effect=boom), pytest.raises(OSError):
+        admin.update_role_permissions("Auditor", ["audit:read"], performed_by="1")
+    got = (db_json.DB["role_permissions"]["Auditor"], len(db_json.DB["audit_logs"]))
+    rec(S + "update_role_permissions (except branch)", "save_db raises", (before, 0), got)
+    assert got == (before, 0)

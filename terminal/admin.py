@@ -5,7 +5,7 @@ User, login-security, role-assignment, backup and restore actions are filled
 in by the later story patches.
 """
 from models.system_admin_schema import (
-    AssetCategoryCreate, AssetCategoryUpdate, Role, UserCreate, UserUpdate,
+    AssetCategoryCreate, AssetCategoryUpdate, PermissionUpdate, Role, UserCreate, UserUpdate,
 )
 from services import system_admin_service as admin
 
@@ -114,7 +114,11 @@ class AdminMenu:
         out(f"  {user.username} is now inactive and can no longer log in.")
 
     def assign_role(self):
-        raise NotImplementedError("Apply the story #23 patch to assign a role.")
+        user = self._pick_user()
+        out(f"Current role: {user.role}")
+        role = ask_choice("New role", ROLES)
+        self.users.assign_role(user.user_id, role, performed_by=self.actor_id)
+        out(f"  {user.username} is now a {role}.")
 
     def reset_password(self):
         raise NotImplementedError("Apply the story #25 patch to reset a password.")
@@ -143,7 +147,11 @@ class AdminMenu:
         table(admin.get_all_roles(), [("role_id", "Role"), ("permissions", "Permissions")], max_width=90)
 
     def update_permissions(self):
-        raise NotImplementedError("Apply the story #23 patch to change role permissions.")
+        role = ask_choice("Role", ROLES)
+        out(f"Current: {', '.join(admin.get_role_permissions(role)['permissions'])}")
+        data = PermissionUpdate(permissions=ask_list("New permission list", required=True))
+        updated = admin.update_role_permissions(role, data.permissions, performed_by=self.actor_id)
+        out(f"  {role} now has: {', '.join(updated['permissions'])}")
 
     # ---- reference data (shared setup; no separate user story) --------
     def reference_menu(self):
