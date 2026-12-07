@@ -5,7 +5,7 @@ User, login-security, role-assignment, backup and restore actions are filled
 in by the later story patches.
 """
 from models.system_admin_schema import (
-    AssetCategoryCreate, AssetCategoryUpdate, PermissionUpdate, Role, UserCreate, UserUpdate,
+    AssetCategoryCreate, AssetCategoryUpdate, PasswordReset, PermissionUpdate, Role, UserCreate, UserUpdate,
 )
 from services import system_admin_service as admin
 
@@ -126,7 +126,10 @@ class AdminMenu:
         out(f"  {user.username} is now a {role}.")
 
     def reset_password(self):
-        raise NotImplementedError("Apply the story #25 patch to reset a password.")
+        user = self._pick_user()
+        password = PasswordReset(password=ask_secret(f"New password for {user.username}", confirm=True)).password
+        self.users.set_password(user.user_id, password, performed_by=self.actor_id)
+        out(f"  Password updated for {user.username}.")
 
     # ---- login security (#25/#26) ------------------------------------
     def security_menu(self):

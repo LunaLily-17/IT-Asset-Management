@@ -2,6 +2,8 @@
 
 Later stories add further tests to this file.
 """
+from datetime import datetime, timedelta, timezone
+
 import pytest
 
 from database.user_repository import UserRepository
@@ -110,3 +112,111 @@ def test_search_branches(svc, rec, cid, kwargs, expected):
     got = [u.username for u in svc.search_users(**kwargs)]
     rec(U + "search_users", kwargs, expected, got)
     assert got == expected
+
+
+NOW = datetime(2026, 11, 27, 12, 0, tzinfo=timezone.utc)
+
+
+@pytest.mark.parametrize("cid,env,expected", [
+    pytest.param("WB-AUTH-07", None, 60, id="WB-AUTH-07"),
+    pytest.param("WB-AUTH-08", "5", 5, id="WB-AUTH-08"),
+    pytest.param("WB-AUTH-09", "0", 1, id="WB-AUTH-09"),
+    pytest.param("WB-AUTH-10", "abc", 60, id="WB-AUTH-10"),
+])
+def test_token_ttl(monkeypatch, rec, cid, env, expected):
+    if env is None:
+        monkeypatch.delenv("ITAM_TOKEN_TTL_MINUTES", raising=False)
+    else:
+        monkeypatch.setenv("ITAM_TOKEN_TTL_MINUTES", env)
+    got = auth._token_ttl_minutes()
+    rec(A + "_token_ttl_minutes", env, expected, got)
+    assert got is expected or got == expected
+
+
+def _token(svc, now=NOW):
+    return auth.create_access_token(svc.get_by_username("amy"), now)[0]
+
+
+def test_decode_valid(svc, rec):
+    """WB-AUTH-11: happy path returns the payload."""
+    payload = auth.decode_access_token(_token(svc), now=NOW + timedelta(minutes=1))
+    rec(A + "decode_access_token", "fresh token", "sub=1, role Employee", payload)
+    assert payload["sub"] == 1 and payload["role"] == "Employee" and payload["emp"] == "E9"
+
+
+@pytest.mark.parametrize("cid,mutate,reason", [
+    pytest.param("WB-AUTH-12", lambda t: "", "Malformed", id="WB-AUTH-12"),
+    pytest.param("WB-AUTH-13", lambda t: t.replace(".", ".."), "Malformed", id="WB-AUTH-13"),
+    pytest.param("WB-AUTH-14", lambda t: t[:-2] + ("AA" if not t.endswith("AA") else "BB"), "Bad signature", id="WB-AUTH-14"),
+    pytest.param("WB-AUTH-15", "unreadable", "Unreadable", id="WB-AUTH-15"),
+    pytest.param("WB-AUTH-16", "incomplete", "Incomplete", id="WB-AUTH-16"),
+    pytest.param("WB-AUTH-17", "expired", "expired", id="WB-AUTH-17"),
+])
+def test_decode_invalid(svc, rec, cid, mutate, reason):
+    import base64, hashlib, hmac
+    def signed(body_bytes):
+        body = base64.urlsafe_b64encode(body_bytes).rstrip(b"=").decode()
+        sig = base64.urlsafe_b64encode(hmac.new(auth._secret_key(), body.encode(), hashlib.sha256).digest()).rstrip(b"=").decode()
+        return f"{body}.{sig}"
+    if mutate == "unreadable":
+        token = signed(b"\xff\xfe not json")
+    elif mutate == "incomplete":
+        token = signed(b'{"role": "Employee"}')
+    elif mutate == "expired":
+        token = _token(svc, now=NOW - timedelta(hours=2))
+    else:
+        token = mutate(_token(svc))
+    with pytest.raises(auth.InvalidToken) as err:
+        auth.decode_access_token(token, now=NOW)
+    rec(A + "decode_access_token", cid, f"InvalidToken({reason})", f"InvalidToken({err.value})")
+    assert reason.lower() in str(err.value).lower()
+
+
+def test_authenticate_success_resets_counters(svc, events, rec):
+    """WB-AUTH-18: success path clears failed count and lock, writes LOGIN_SUCCEEDED."""
+    user = svc.get_by_username("amy")
+    user.failed_login_attempts = 3
+    svc.repository.update(user)
+    got_user, token, ttl = auth.authenticate(svc, "amy", "Passw0rd1", now=NOW)
+    stored = svc.get_by_username("amy")
+    rec(A + "authenticate", "correct password after 3 failures", "attempts 0, last_login set, event",
+        (stored.failed_login_attempts, stored.last_login_at, events[-1][0]))
+    assert stored.failed_login_attempts == 0 and stored.last_login_at == NOW.isoformat()
+    assert events[-1][0] == "LOGIN_SUCCEEDED" and token and ttl == 3600
+
+
+@pytest.mark.parametrize("cid,setup,username,password,exc,event", [
+    pytest.param("WB-AUTH-19", None, "ghost", "x", auth.AuthenticationError, "LOGIN_FAILED", id="WB-AUTH-19"),
+    pytest.param("WB-AUTH-21", "inactive", "amy", "Passw0rd1", auth.AuthenticationError, "LOGIN_FAILED", id="WB-AUTH-21"),
+    pytest.param("WB-AUTH-22", None, "amy", "wrong", auth.AuthenticationError, "LOGIN_FAILED", id="WB-AUTH-22"),
+])
+def test_authenticate_branches_story25(svc, events, rec, cid, setup, username, password, exc, event):
+    user = svc.get_by_username("amy")
+    if setup == "inactive":
+        user.active = False
+        svc.repository.update(user)
+    with pytest.raises(exc):
+        auth.authenticate(svc, username, password, now=NOW)
+    rec(A + "authenticate", f"setup={setup}, user={username}", f"{exc.__name__}, {event}", events[-1][0])
+    assert events[-1][0] == event
+
+
+@pytest.mark.parametrize("cid,case,expected", [
+    pytest.param("WB-AUTH-25", "valid", "user dict", id="WB-AUTH-25"),
+    pytest.param("WB-AUTH-26", "bad", None, id="WB-AUTH-26"),
+    pytest.param("WB-AUTH-27", "inactive", None, id="WB-AUTH-27"),
+    pytest.param("WB-AUTH-28", "deleted", None, id="WB-AUTH-28"),
+])
+def test_resolve_user_from_token(svc, rec, cid, case, expected):
+    token = auth.create_access_token(svc.get_by_username("amy"))[0]
+    if case == "bad":
+        token = "x.y"
+    elif case == "inactive":
+        svc.deactivate_user(1)
+    elif case == "deleted":
+        svc.repository.replace_all([])
+    got = auth.resolve_user_from_token(svc, token)
+    rec(A + "resolve_user_from_token", case, expected, got)
+    assert (got is None) == (expected is None)
+    if got:
+        assert got == {"user_id": "1", "username": "amy", "role": "Employee", "employee_id": "E9"}

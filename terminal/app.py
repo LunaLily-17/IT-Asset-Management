@@ -1,29 +1,36 @@
-"""Login loop and role dispatch for the terminal app.
-
-Story #25 fills in the real login screen. Until then this module can load the
-database and hand a session to the System Administrator menu.
-"""
+"""Login screen and role routing for the terminal application."""
 import sys
 
 from database.db_json import load_db
 from database.user_repository import UserRepository
+from services import audit_service
+from services.auth_service import AccountLocked, AuthenticationError, authenticate
 from services.system_admin_service import seed_reference_data
 from services.user_service import UserService
-from terminal.admin import AdminMenu
-from terminal.ui import ExitApp, Logout, out, raw
 
-BANNER = "IT Asset Management System"
-EXIT_WORDS = {"x", "exit", "q", "quit"}
-MENUS = {"System Administrator": AdminMenu}
+from .admin import AdminMenu
+from .ui import EXIT_WORDS, ExitApp, Logout, out, raw
+
+MENUS = {
+    "System Administrator": AdminMenu,
+}
+
+BANNER = r"""
+==============================================
+   IT Asset Management System - Terminal
+==============================================
+Type x at the login prompt to exit. In menus, 0 goes back or logs out.
+At any question, type b to cancel and go back.
+"""
 
 
 def build_user_service() -> UserService:
-    from services import audit_service
+    """Wire UserService with the audit logger so logins are recorded."""
     return UserService(UserRepository(), audit_logger=audit_service.record_event)
 
 
 def login(users: UserService) -> dict:
-    """Placeholder until story #25. Type a seeded username (no password yet)."""
+    """Ask for credentials until a login succeeds; uses the same lockout rules as the service."""
     while True:
         out()
         username = raw("Username: ")
@@ -32,9 +39,14 @@ def login(users: UserService) -> dict:
         if not username:
             out("  Please enter your username (or x to exit).")
             continue
-        user = users.get_by_username(username)
-        if user is None or not user.active:
-            out("  Invalid username or password.")
+        password = raw("Password: ", secret=True)
+        try:
+            user, _token, _ttl = authenticate(users, username, password)
+        except AccountLocked as exc:
+            out(f"  {exc}")
+            continue
+        except AuthenticationError as exc:
+            out(f"  {exc}.")
             continue
         return {"user_id": str(user.user_id), "username": user.username, "full_name": user.full_name,
                 "role": user.role, "employee_id": user.employee_id}

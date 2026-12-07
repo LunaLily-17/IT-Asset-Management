@@ -152,3 +152,14 @@ class UserService:
                 continue
             results.append(user)
         return sorted(results, key=lambda u: u.user_id)
+
+    def set_password(self, user_id, password, performed_by=None):
+        user = self._require(user_id)
+        self.validate_password(password)
+        from services.auth_service import hash_password
+        user.password_hash = hash_password(password)
+        user.failed_login_attempts = 0
+        user.locked_until = None
+        updated = self.repository.update(user)
+        self.audit("USER_PASSWORD_SET", performed_by, target_user_id=updated.user_id)
+        return updated
