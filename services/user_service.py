@@ -89,21 +89,27 @@ class UserService:
         return created
 
     # US-SA-02: Edit user account details
-    def update_user(self, user_id, username, full_name, email, role):
+    def update_user(self, user_id, username, full_name, email, role, performed_by=None):
         existing = self.repository.get_by_id(user_id)
         if existing is None:
             raise LookupError("User account was not found.")
 
         self._validate(username, full_name, email, role)
         for user in self.repository.get_all():
-            if user.user_id != existing.user_id and user.username.casefold() == username.strip().casefold():
+            if user.user_id == existing.user_id:
+                continue
+            if user.username.casefold() == username.strip().casefold():
                 raise ValueError("That username is already in use.")
+            if user.email.casefold() == email.strip().casefold():
+                raise ValueError("That email address is already in use.")
 
         existing.username = username.strip()
         existing.full_name = full_name.strip()
         existing.email = email.strip()
         existing.role = role.strip()
-        return self.repository.update(existing)
+        updated = self.repository.update(existing)
+        self.audit("USER_UPDATED", performed_by, target_user_id=updated.user_id)
+        return updated
 
     # US-SA-03: Deactivate a user account (retain the record)
     def deactivate_user(self, user_id):
