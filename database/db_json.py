@@ -1,9 +1,15 @@
+import copy
 import json
 import os
+from contextlib import contextmanager
 from pathlib import Path
 from threading import RLock
 
-DB_FILE_PATH = Path(__file__).resolve().parent / "itam_db.json"
+
+DEFAULT_DIR = Path(__file__).resolve().parent
+DATA_DIR = Path(os.getenv("ITAM_DATA_DIR", DEFAULT_DIR))
+DB_FILE_PATH = DATA_DIR / "itam_db.json"
+
 COLLECTIONS = (
     "hardware_assets",
     "software_assets",
@@ -11,42 +17,78 @@ COLLECTIONS = (
     "asset_retirements",
     "employees",
     "asset_assignments",
-    "audit_logs")
-DB: dict = {name: {} for name in COLLECTIONS}
-DB_LOCK = RLock()  # protects this process only, not multiple server workers
+    "role_permissions",
+    "asset_categories",
+    "audit_logs",
+)
+
+DB: dict[str, dict] = {name: {} for name in COLLECTIONS}
+DB_LOCK = RLock()
 
 
-def load_db() -> dict:
+def _empty_db() -> dict[str, dict]:
+    return {name: {} for name in COLLECTIONS}
+
+
+def load_db() -> dict[str, dict]:
+    """Load the database from disk, or initialize a fresh file if none exists yet."""
     with DB_LOCK:
-        path = Path(DB_FILE_PATH)
-        if path.exists():
-            with path.open("r", encoding="utf-8") as handle:
-                loaded = json.load(handle)
-            if not isinstance(loaded, dict):
-                raise ValueError("Database root must be an object")
-            for collection in COLLECTIONS:
-                loaded.setdefault(collection, {})
-                if not isinstance(loaded[collection], dict):
-                    raise ValueError(f"Database collection {collection} must be an object")
+        db_path = Path(DB_FILE_PATH)
+
+        if not db_path.exists():
             DB.clear()
-            DB.update(loaded)
-        else:
-            DB.clear()
-            DB.update({name: {} for name in COLLECTIONS})
+            DB.update(_empty_db())
             save_db()
+            return DB
+
+        with db_path.open("r", encoding="utf-8") as file:
+            raw_data = json.load(file)
+
+        if not isinstance(raw_data, dict):
+            raise ValueError(f"Expected a JSON object at the root of {db_path}")
+
+        for name in COLLECTIONS:
+            raw_data.setdefault(name, {})
+            if not isinstance(raw_data[name], dict):
+                raise ValueError(f"Collection '{name}' must be a JSON object")
+
+        DB.clear()
+        DB.update(raw_data)
         return DB
 
 
 def save_db() -> None:
+    """Safely write the current in-memory database to disk using an atomic file swap."""
     with DB_LOCK:
-        path = Path(DB_FILE_PATH)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = path.with_name(path.name + ".tmp")
+        db_path = Path(DB_FILE_PATH)
+        db_path.parent.mkdir(parents=True, exist_ok=True)
+        temp_path = db_path.with_suffix(".json.tmp")
+
         try:
-            with temporary.open("w", encoding="utf-8") as handle:
-                json.dump(DB, handle, indent=2, allow_nan=False)
-                handle.flush()
-                os.fsync(handle.fileno())
-            os.replace(temporary, path)
+            with temp_path.open("w", encoding="utf-8") as file:
+                json.dump(DB, file, indent=2, allow_nan=False)
+                file.flush()
+                os.fsync(file.fileno())
+
+            os.replace(temp_path, db_path)
         finally:
-            temporary.unlink(missing_ok=True)
+            temp_path.unlink(missing_ok=True)
+
+
+@contextmanager
+def transaction():
+    """Group multiple mutations into a single atomic save, rolling back on any error.
+
+    Example:
+        with db_json.transaction() as db:
+            db["asset_assignments"][asset_id] = assignment
+    """
+    with DB_LOCK:
+        backup = copy.deepcopy(DB)
+        try:
+            yield DB
+            save_db()
+        except Exception:
+            DB.clear()
+            DB.update(backup)
+            raise
