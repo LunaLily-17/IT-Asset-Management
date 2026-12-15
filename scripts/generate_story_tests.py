@@ -1,5 +1,6 @@
 """Run Pynguin against disposable copies of the project's Python files."""
 
+import argparse
 import os
 from datetime import datetime
 import shutil
@@ -16,9 +17,9 @@ ROOT = Path(__file__).resolve().parents[1]
 RUN = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
 
 
-def generate(module, mode, metric):
+def generate(module, mode, metric, story=2):
     out = (
-        ROOT / ".story-results/issue-2" / ("generation-" + RUN) / mode / module / metric
+        ROOT / f".story-results/issue-{story}" / ("generation-" + RUN) / mode / module / metric
     )
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as directory:
@@ -89,9 +90,13 @@ def generate(module, mode, metric):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--story", type=int, choices=[2,4], default=2)
+    parser.add_argument("modules", nargs="*")
+    args = parser.parse_args()
     codes = [
-        generate(module, mode, metric)
-        for module in sys.argv[1:] or ["services.asset_service"]
+        generate(module, mode, metric, args.story)
+        for module in args.modules or ["services.asset_service"]
         for mode in ("NONE", "MUTATION_ANALYSIS")
         for metric in ("BRANCH", "LINE")
     ]
