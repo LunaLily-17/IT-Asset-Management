@@ -6,6 +6,7 @@ from datetime import date
 
 from pydantic import ValidationError
 
+from services.asset_service import DuplicateAssetIdentifierError
 from services import system_admin_service as admin
 
 CANCEL_WORDS = {"b", "back"}
@@ -26,7 +27,7 @@ class ExitApp(Exception):
 
 # Errors the services raise on purpose; anything else is reported as unexpected.
 EXPECTED_ERRORS = (
-    ValueError, LookupError, PermissionError,
+    ValueError, LookupError, PermissionError, DuplicateAssetIdentifierError,
     admin.NotFound, admin.Conflict, admin.BackupInvalid,
 )
 

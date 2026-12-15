@@ -1,5 +1,6 @@
 from uuid import uuid4
 from database import db_json
+from services import audit_service
 from models.asset_request import HardwareRegistrationRequest, SoftwareRegistrationRequest
 from models.asset_schema import HardwareAsset, SoftwareAsset
 from copy import deepcopy
@@ -24,7 +25,18 @@ def _generate_asset_id(prefix: str, collection: dict) -> str:
             return candidate
 
 
-def register_hardware(request: HardwareRegistrationRequest) -> dict:
+def _save_registration(collection: dict, record: dict, performed_by: str | int | None) -> dict:
+    entry = audit_service.new_audit_entry(
+        "ASSET_REGISTERED", performed_by, asset_id=record["asset_id"],
+        category=record["category"], timestamp=record["created_at"],
+    )
+    with db_json.transaction() as db:
+        collection[record["asset_id"]] = record
+        db["audit_logs"][entry["audit_id"]] = entry
+    return record
+
+
+def register_hardware(request: HardwareRegistrationRequest, performed_by: str | int | None = None) -> dict:
     with db_json.DB_LOCK:
         collection = db_json.DB["hardware_assets"]
         identifiers = {
@@ -46,16 +58,10 @@ def register_hardware(request: HardwareRegistrationRequest) -> dict:
             asset_id=asset_id,
             **request.model_dump(),
         ).to_dict()
-        collection[asset_id] = record
-        try:
-            db_json.save_db()
-        except Exception:
-            collection.pop(asset_id, None)
-            raise
-        return record
+        return _save_registration(collection, record, performed_by)
 
 
-def register_software(request: SoftwareRegistrationRequest) -> dict:
+def register_software(request: SoftwareRegistrationRequest, performed_by: str | int | None = None) -> dict:
     with db_json.DB_LOCK:
         collection = db_json.DB["software_assets"]
         installation_id = _normalise(request.installation_id)
@@ -68,20 +74,17 @@ def register_software(request: SoftwareRegistrationRequest) -> dict:
             asset_id=asset_id,
             **request.model_dump(),
         ).to_dict()
-        collection[asset_id] = record
-        try:
-            db_json.save_db()
-        except Exception:
-            collection.pop(asset_id, None)
-            raise
-        return record
+        return _save_registration(collection, record, performed_by)
 
 
-def register_asset(request: HardwareRegistrationRequest | SoftwareRegistrationRequest) -> dict:
+def register_asset(
+    request: HardwareRegistrationRequest | SoftwareRegistrationRequest,
+    performed_by: str | int | None = None,
+) -> dict:
     if isinstance(request, HardwareRegistrationRequest):
-        return register_hardware(request)
+        return register_hardware(request, performed_by)
     if isinstance(request, SoftwareRegistrationRequest):
-        return register_software(request)
+        return register_software(request, performed_by)
     raise TypeError("Unsupported asset request")
 
 

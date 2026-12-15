@@ -9,10 +9,12 @@ from services.system_admin_service import seed_reference_data
 from services.user_service import UserService
 
 from .admin import AdminMenu
+from .asset_manager import AssetManagerMenu
 from .ui import EXIT_WORDS, ExitApp, Logout, out, raw
 
 MENUS = {
     "System Administrator": AdminMenu,
+    "Asset Manager": AssetManagerMenu,
 }
 
 BANNER = r"""
