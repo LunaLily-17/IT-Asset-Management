@@ -114,3 +114,32 @@ def test_active_assignment_conflict(service_data):
         asset_service.assign_asset(
             "HW-001", request, "MANAGER-001"
         )
+
+@pytest.mark.parametrize("guard", ["unavailable", "employee_link", "active_relationship"])
+def test_us04_independent_conflict_guards(service_data, guard):
+    asset = db_json.DB["hardware_assets"]["HW-001"]
+    if guard == "unavailable":
+        asset["status"] = "Under Maintenance"
+    elif guard == "employee_link":
+        asset["assigned_employee_id"] = "EMP-002"
+    else:
+        db_json.DB["asset_assignments"]["existing"] = {
+            "asset_id": "HW-001", "status": "Active", "employee_id": "EMP-002",
+        }
+    before = deepcopy(db_json.DB)
+    with patch.object(db_json, "save_db") as save:
+        with pytest.raises(asset_service.AssetAssignmentConflict):
+            asset_service.assign_asset("HW-001", AssetAssignmentRequest(employee_id="EMP-001"), "2")
+        save.assert_not_called()
+    assert db_json.DB == before
+
+
+def test_us04_atomic_replace_failure_preserves_disk_and_memory(service_data):
+    db_json.save_db()
+    before = deepcopy(db_json.DB)
+    disk = db_json.DB_FILE_PATH.read_bytes()
+    with patch.object(db_json.os, "replace", side_effect=OSError("write failed")):
+        with pytest.raises(OSError, match="write failed"):
+            asset_service.assign_asset("HW-001", AssetAssignmentRequest(employee_id="EMP-001"), "2")
+    assert db_json.DB == before
+    assert db_json.DB_FILE_PATH.read_bytes() == disk
