@@ -4,10 +4,12 @@ from typing import get_args
 from pydantic import TypeAdapter
 
 from database import db_json
+from models.asset_lifecycle_schema import AssetReturnRequest, AssetTransferRequest, ReturnCondition
 from models.asset_search import InventoryAssetResponse
 from models.asset_request import (
     HARDWARE_TYPES, SOFTWARE_TYPES, AssetAssignmentRequest, HardwareRegistrationRequest, SoftwareRegistrationRequest,
 )
+from services import asset_lifecycle_service as lifecycle
 from services import asset_service
 
 from .ui import ask, ask_choice, ask_date, ask_float, ask_int, details, out, run_menu, table
@@ -81,6 +83,8 @@ class AssetManagerMenu:
         run_menu("Assignments", [
             ("Assign an asset to an employee", self.assign),
             ("View an asset's current assignment", self.current_assignment),
+            ("Record a return", self.record_return),
+            ("Transfer to another employee", self.transfer),
         ])
 
     def assign(self):
@@ -99,6 +103,35 @@ class AssetManagerMenu:
 
     def current_assignment(self):
         details(asset_service.get_current_asset_assignment(pick_asset()))
+
+    def record_return(self):
+        """Record a return (#6). The condition decides whether it goes back to Available or to
+        maintenance.
+        """
+        assigned = [a for a in all_assets() if a["status"] == "Assigned"]
+        asset_id = pick_asset("Asset being returned", assigned)
+        request = AssetReturnRequest(return_date=ask_date("Return date", default="today"),
+                                     condition_on_return=ask_choice("Condition", list(get_args(ReturnCondition))),
+                                     notes=ask("Notes", required=False))
+        closed = lifecycle.record_return(asset_id, request.return_date, request.condition_on_return,
+                                         request.notes, self.actor_id)
+        asset = asset_service.get_asset(asset_id)
+        out(f"  Return recorded for {asset_id} (assignment {closed['assignment_id']}). "
+            f"Asset status is now {asset['status']}.")
+
+    def transfer(self):
+        """Move an assigned asset straight to another employee (#6) without a separate return."""
+        assigned = [a for a in all_assets() if a["status"] == "Assigned"]
+        asset_id = pick_asset("Asset to transfer", assigned)
+        to_employee = pick_employee("Transfer to employee ID")
+        request = AssetTransferRequest(to_employee_id=to_employee,
+                                       transfer_date=ask_date("Transfer date", default="today"),
+                                       due_date=ask_date("New return due date", required=False),
+                                       condition_at_handover=ask("Condition at handover", required=False),
+                                       notes=ask("Notes", required=False))
+        result = lifecycle.transfer_asset(asset_id, request, self.actor_id)
+        out(f"  Transferred {asset_id} from {result['closed_assignment']['employee_id']} to "
+            f"{result['new_assignment']['employee_id']}.")
 
     def list_assets(self):
         table(all_assets(), ASSET_COLUMNS)
