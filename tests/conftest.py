@@ -29,8 +29,8 @@ def data_dir(tmp_path, monkeypatch):
 @pytest.fixture
 def seeded(data_dir, monkeypatch):
     monkeypatch.setenv("ITAM_SEED_PASSWORD", PASSWORD)
-    from database import seed
-    seed.seed(PASSWORD)
+    from database.seed import seed
+    seed(PASSWORD)
     return data_dir
 
 

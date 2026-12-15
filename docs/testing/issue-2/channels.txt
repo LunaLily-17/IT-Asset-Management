@@ -1,0 +1,14 @@
+Parameters:
+    Channel:
+        Menu.
+        Route.
+    Kind:
+        Laptop.
+        Application.
+    Inventory:
+        Other.
+        Occupied.
+        New. [single]
+    Details:
+        Complete.
+        Missing model. [error]
