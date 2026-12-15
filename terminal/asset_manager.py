@@ -3,9 +3,10 @@ from typing import get_args
 
 from pydantic import TypeAdapter
 
+from database import db_json
 from models.asset_search import InventoryAssetResponse
 from models.asset_request import (
-    HARDWARE_TYPES, SOFTWARE_TYPES, HardwareRegistrationRequest, SoftwareRegistrationRequest,
+    HARDWARE_TYPES, SOFTWARE_TYPES, AssetAssignmentRequest, HardwareRegistrationRequest, SoftwareRegistrationRequest,
 )
 from services import asset_service
 
@@ -33,6 +34,34 @@ def page_size(value):
     return size
 
 
+def pick_asset(prompt="Asset", assets=None):
+    """Show a numbered list and accept either the row number or the asset ID."""
+    assets = all_assets() if assets is None else assets
+    table(assets, ASSET_COLUMNS[:5], numbered=True)
+    if not assets:
+        raise LookupError("There are no assets to choose from.")
+
+    def resolve(value):
+        if value.isdigit() and 1 <= int(value) <= len(assets):
+            return assets[int(value) - 1]["asset_id"]
+        for asset in assets:
+            if asset["asset_id"].casefold() == value.casefold():
+                return asset["asset_id"]
+        raise ValueError(f"Enter a row number (1-{len(assets)}) or an asset ID from the list.")
+
+    return ask(f"{prompt} (row number or asset ID)", validate=resolve)
+
+
+def pick_employee(prompt="Employee ID"):
+    with db_json.DB_LOCK:
+        employees = [dict(row, employee_id=key) for key, row in db_json.DB["employees"].items()]
+    if not employees:
+        raise LookupError("There are no employees to choose from.")
+    table(employees, [("employee_id", "ID"), ("full_name", "Name"),
+                      ("department", "Dept"), ("status", "Status")])
+    return ask(prompt).upper()
+
+
 class AssetManagerMenu:
     def __init__(self, session, users):
         self.session = session
@@ -45,7 +74,31 @@ class AssetManagerMenu:
             ("List all assets", self.list_assets),
             ("Search and filter assets", self.search_assets),
             ("View asset details", self.view_asset),
+            ("Asset assignments", self.assignment_menu),
         ], top_level=True)
+
+    def assignment_menu(self):
+        run_menu("Assignments", [
+            ("Assign an asset to an employee", self.assign),
+            ("View an asset's current assignment", self.current_assignment),
+        ])
+
+    def assign(self):
+        available = [a for a in all_assets() if a["status"] == "Available"]
+        asset_id = pick_asset("Asset to assign", available)
+        employee_id = pick_employee()
+        request = AssetAssignmentRequest(
+            employee_id=employee_id,
+            assignment_date=ask_date("Assignment date", required=False),
+            due_date=ask_date("Return due date", required=False),
+            condition_at_handover=ask("Condition at handover", required=False),
+            notes=ask("Notes", required=False),
+        )
+        assignment = asset_service.assign_asset(asset_id=asset_id, request=request, assigned_by=self.actor_id)
+        out(f"  Assigned {asset_id} to {employee_id} (assignment {assignment['assignment_id']}).")
+
+    def current_assignment(self):
+        details(asset_service.get_current_asset_assignment(pick_asset()))
 
     def list_assets(self):
         table(all_assets(), ASSET_COLUMNS)

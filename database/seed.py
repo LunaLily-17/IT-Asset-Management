@@ -10,6 +10,7 @@ import argparse
 import os
 
 from database import db_json
+from database.memory import EMPLOYEES
 from database.user_repository import UserRepository, default_users_file
 from services.system_admin_service import seed_reference_data
 from services.user_service import UserService
@@ -38,6 +39,15 @@ def seed(password: str) -> None:
     seed_reference_data()
     users = UserService(UserRepository())
     _seed_users(users, password)
+    # Allocation validates against persisted employees, including existing inactive records.
+    with db_json.transaction() as db:
+        for employee in EMPLOYEES:
+            db["employees"].setdefault(employee.employee_id, {
+                "employee_id": employee.employee_id,
+                "full_name": employee.full_name,
+                "department": employee.department,
+                "status": "Active" if employee.is_active else "Inactive",
+            })
 
 
 def _seed_users(users: UserService, password: str) -> None:
