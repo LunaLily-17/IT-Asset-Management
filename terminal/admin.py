@@ -331,10 +331,51 @@ class AdminMenu:
         )
 
     def create_backup(self):
-        raise NotImplementedError("Backup creation is not wired up yet.")
+        """Back up system data (#27)."""
+        backup = admin.create_backup(self.users.repository, performed_by=self.actor_id)
+        out(
+            f"  Backup {backup['backup_id']} created "
+            f"({backup['user_count']} users, checksum {backup['checksum'][:12]}…)."
+        )
 
     def list_backups(self):
-        raise NotImplementedError("Backup listing is not wired up yet.")
+        table(
+            admin.list_backups(),
+            [
+                ("backup_id", "Backup ID"),
+                ("created_at", "Created"),
+                ("created_by", "By"),
+                ("user_count", "Users"),
+            ],
+            max_width=40,
+        )
 
     def restore_backup(self):
-        raise NotImplementedError("Backup restore is not wired up yet.")
+        """Restore system data from a backup (#28). RESTORE must be typed in full
+        because restoring replaces all current data.
+        """
+        backups = admin.list_backups()
+        table(
+            backups,
+            [("backup_id", "Backup ID"), ("created_at", "Created")],
+            max_width=40,
+            numbered=True,
+        )
+        if not backups:
+            return
+
+        choice = ask_int("Backup number to restore", minimum=1)
+        if choice > len(backups):
+            raise ValueError(f"Choose a number from 1 to {len(backups)}.")
+        backup_id = backups[choice - 1]["backup_id"]
+
+        out("  Restoring replaces ALL current data. A safety backup is taken first.")
+        if ask("Type RESTORE to confirm") != "RESTORE":
+            raise Back()
+
+        result = admin.restore_backup(
+            backup_id,
+            self.users.repository,
+            performed_by=self.actor_id,
+        )
+        out(f"  Restored {backup_id}. Safety backup: {result.get('safety_backup_id', '-')}")

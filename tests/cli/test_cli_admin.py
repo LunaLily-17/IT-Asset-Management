@@ -316,4 +316,116 @@ def test_assign_user_role(cli, rec):
         _user_service().get_user(5).role,
     )
     assert "rohit is now a Asset Manager." in output
-    assert _user_service().get
+    assert _user_service().get_user(5).role == "Asset Manager"
+
+
+def test_admin_create_and_list_backups(cli, rec):
+    _, output = cli(*ADMIN_CREDENTIALS, "5", "2", "1", "2", "0", "0")
+    rec(
+        "terminal/admin.py::create_backup, list_backups",
+        "list (none yet), create a backup, list again",
+        "empty list, backup created, backup listed",
+        ("Backup BKP-" in output, output.count("BKP-")),
+    )
+    assert "(no records)" in output.split("-- List backups --")[1].split("Backup and restore")[0]
+    assert "Backup BKP-" in output
+    assert "created (5 users" in output
+    assert "1 record(s)" in output.split("-- List backups --")[2]
+
+
+def test_admin_backups_never_overwrite_each_other(cli, rec, seeded):
+    _, output = cli(*ADMIN_CREDENTIALS, "5", "1", "1", "2", "0", "0")
+    files = sorted(path.name for path in (seeded / "backups").glob("BKP-*.json"))
+    rec(
+        "services/system_admin_service.py::create_backup",
+        "create two backups one after the other",
+        "two separate backup files",
+        len(files),
+    )
+    assert output.count("created (5 users") == 2
+    assert len(files) == 2
+    assert files[0] != files[1]
+
+
+def test_admin_backup_failure_is_reported(cli, rec, monkeypatch):
+    from services import system_admin_service
+
+    def disk_full(*_args, **_kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(system_admin_service, "create_backup", disk_full)
+    exit_code, output = cli(*ADMIN_CREDENTIALS, "5", "1", "0", "0")
+    rec(
+        "terminal/admin.py::create_backup (failure)",
+        "saving the backup fails",
+        "failure reported, app keeps running",
+        "Something went wrong" in output,
+    )
+    assert "Something went wrong (OSError: disk full)" in output
+    assert "Backup BKP-" not in output
+    assert exit_code == 0
+
+
+def test_admin_backup_and_restore(cli, rec):
+    _, output = cli(
+        *ADMIN_CREDENTIALS,
+        "5", "1", "0",
+        "1", "4", "sam", "Sam Leaver", "sam@example.com", "Auditor", "",
+        "Secur3pass", "Secur3pass", "0",
+        "5", "3", "1", "RESTORE",
+    )
+    sam = _user_service().get_by_username("sam")
+    rec(
+        "terminal/admin.py::create_backup, restore_backup",
+        "backup, add sam, restore",
+        "sam removed by restore",
+        (sam is None, "Restored BKP" in output),
+    )
+    assert "Backup BKP-" in output
+    assert "Restored BKP-" in output
+    assert "Safety backup: BKP-" in output
+    assert sam is None
+
+
+def test_admin_restore_needs_typed_confirmation(cli, rec):
+    _, output = cli(*ADMIN_CREDENTIALS, "5", "1", "3", "1", "restore")
+    rec(
+        "terminal/admin.py::restore_backup",
+        "confirmation typed in lower case",
+        "cancelled",
+        "Cancelled." in output,
+    )
+    assert "Cancelled." in output
+    assert "Restored" not in output
+
+
+def test_admin_restore_refuses_damaged_backup(cli, rec, seeded):
+    import json
+
+    cli(*ADMIN_CREDENTIALS, "5", "1", "0", "0")
+    backup_file = next((seeded / "backups").glob("BKP-*.json"))
+    document = json.loads(backup_file.read_text())
+    document["db"]["employees"]["E9"] = {"employee_id": "E9"}
+    backup_file.write_text(json.dumps(document))
+
+    _, output = cli(*ADMIN_CREDENTIALS, "5", "3", "1", "RESTORE", "0", "0")
+    rec(
+        "terminal/admin.py::restore_backup",
+        "restore a backup whose contents were edited",
+        "error shown, nothing restored",
+        "checksum does not match" in output,
+    )
+    assert "Error: Backup checksum does not match" in output
+    assert "Restored BKP" not in output
+
+
+def test_admin_restore_with_no_backups(cli, rec):
+    _, output = cli(*ADMIN_CREDENTIALS, "5", "3", "0", "0")
+    rec(
+        "terminal/admin.py::restore_backup",
+        "restore when no backup exists",
+        "empty list, back to menu",
+        "(no records)" in output,
+    )
+    assert "(no records)" in output.split("-- Restore from a backup --")[1]
+    assert "Type RESTORE" not in output

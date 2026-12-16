@@ -354,7 +354,7 @@ def test_authenticate_lockout_transitions(
     ],
 )
 def test_resolve_user_from_token(user_service, rec, token_case, expect_user):
-    token = _make_token(user_service)
+    token = auth.create_access_token(user_service.get_by_username("amy"))[0]
     if token_case == "malformed":
         token = "x.y"
     elif token_case == "inactive":
