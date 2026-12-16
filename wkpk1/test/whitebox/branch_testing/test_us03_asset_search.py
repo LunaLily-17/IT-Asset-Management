@@ -23,3 +23,31 @@ class Branches(Discovery):
             self.query({field:value},ids)
         self.query({},ALL)
         self.assertIn("Showing 1 of 3",self.terminal("4",*([""]*7),"101","1","2"))
+
+    @case("BR-004", SEARCH, "invalid category and offset, corrected to Software and zero", "one software row")
+    def test_retry_filters_and_exit(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+        from terminal.asset_manager import AssetManagerMenu
+        from terminal.ui import ExitApp
+
+        menu = AssetManagerMenu({"user_id": "2", "full_name": "Manager"}, None)
+        keys = ["invalid", "4", "", "unknown", "2", "", "", "", "", "", "", "bad", "0", "x"]
+        output = StringIO()
+        with patch("builtins.input", side_effect=keys), redirect_stdout(output), self.assertRaises(ExitApp):
+            menu.run()
+        text = output.getvalue()
+        self.assertIn("Please enter a whole number", text)
+        self.assertIn("Showing 1 of 1", text)
+        self.assertIn(C, text)
+        self.assertNotIn(A, text)
+        self.assertNotIn("INST-30", text)
+
+    @case("BR-005", DETAIL, "blank ID, cancellation and unknown ID", "retry then safe cancellation and lookup")
+    def test_cancel_detail_and_recover(self):
+        text = self.terminal("5", "", "b", "5", "missing", "5", A)
+        self.assertIn("This field is required", text)
+        self.assertIn("Cancelled.", text)
+        self.assertIn("Asset not found", text)
+        self.assertIn("Atlas", text)
