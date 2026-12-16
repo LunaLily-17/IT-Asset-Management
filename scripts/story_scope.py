@@ -7,9 +7,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TITLES = {
     2: "Registration",
+    3: "Retirement",
     4: "Search",
     5: "Allocation",
     6: "Transfer and return",
+    7: "Asset updates",
+    8: "Licence compliance",
+    9: "Maintenance",
+    10: "Lifecycle status",
 }
 TECHNIQUES = dict(
     zip(
@@ -41,6 +46,10 @@ ROOTS = {
         REQUEST: "HardwareRegistrationRequest.validate_hardware",
         SCHEMA: "BaseAsset.to_dict HardwareAsset.to_dict utc_now",
     },
+    3: {
+        LIFE: "retire_or_dispose get_disposal_records",
+        MENU: "AssetManagerMenu.lifecycle_menu",
+    },
     4: {
         MENU: "AssetManagerMenu.list_assets AssetManagerMenu.search_assets AssetManagerMenu.view_asset",
         ROUTES: "get_assets get_asset_by_id",
@@ -60,8 +69,29 @@ ROOTS = {
         "models/asset_lifecycle_schema.py": "AssetTransferRequest.check_dates",
         DB: "load_db",
     },
+    7: {
+        LIFE: "update_asset",
+        MENU: "AssetManagerMenu.assets_menu",
+        "models/asset_lifecycle_schema.py": "AssetUpdateRequest.check_fields",
+    },
+    8: {
+        LIFE: "create_licence list_licences get_licence evaluate_compliance run_compliance_check get_assessment"
+    },
+    9: {
+        LIFE: "add_maintenance update_maintenance get_maintenance_history",
+        MENU: "AssetManagerMenu._history_columns",
+    },
+    10: {
+        LIFE: "change_lifecycle_status get_status_history",
+        MENU: "AssetManagerMenu.lifecycle_menu",
+    },
 }
 FUTURE = {
+    3: "retire dispos",
+    7: "update_asset asset_update",
+    8: "licenc licens compliance",
+    9: "maintenance repair",
+    10: "change_lifecycle status_history change_status",
 }
 
 
