@@ -1,0 +1,1323 @@
+{
+  "US01-SE-001": [
+    {
+      "path": 1,
+      "condition": "Not(Or(serial, alternate))",
+      "result": "sat",
+      "inputs": {
+        "title": "Laptop",
+        "location": "HQ",
+        "category": "Hardware",
+        "asset_type": "Virtual Machine",
+        "manufacturer": null,
+        "model": null,
+        "serial_number": null,
+        "unique_identifier": null
+      },
+      "expected": "ValidationError",
+      "observed": "ValidationError"
+    },
+    {
+      "path": 2,
+      "condition": "And(Or(serial, alternate),\n    physical,\n    Not(And(manufacturer, model)))",
+      "result": "sat",
+      "inputs": {
+        "title": "Laptop",
+        "location": "HQ",
+        "category": "Hardware",
+        "asset_type": "Laptop",
+        "manufacturer": null,
+        "model": null,
+        "serial_number": "S",
+        "unique_identifier": null
+      },
+      "expected": "ValidationError",
+      "observed": "ValidationError"
+    },
+    {
+      "path": 3,
+      "condition": "And(Or(serial, alternate),\n    physical,\n    And(manufacturer, model))",
+      "result": "sat",
+      "inputs": {
+        "title": "Laptop",
+        "location": "HQ",
+        "category": "Hardware",
+        "asset_type": "Laptop",
+        "manufacturer": "Maker",
+        "model": "Model",
+        "serial_number": "S",
+        "unique_identifier": null
+      },
+      "expected": "registered",
+      "observed": "registered"
+    },
+    {
+      "path": 4,
+      "condition": "And(Or(serial, alternate), Not(physical))",
+      "result": "sat",
+      "inputs": {
+        "title": "Laptop",
+        "location": "HQ",
+        "category": "Hardware",
+        "asset_type": "Virtual Machine",
+        "manufacturer": null,
+        "model": null,
+        "serial_number": "S",
+        "unique_identifier": null
+      },
+      "expected": "registered",
+      "observed": "registered"
+    },
+    {
+      "condition": "outside all four model paths",
+      "result": "unsat"
+    }
+  ],
+  "US01-SE-002": [
+    {
+      "path": 1,
+      "condition": [
+        "software",
+        "duplicate"
+      ],
+      "result": "sat",
+      "inputs": [
+        true,
+        true,
+        false,
+        false
+      ],
+      "expected": "duplicate",
+      "observed": [
+        "software",
+        "duplicate"
+      ]
+    },
+    {
+      "path": 2,
+      "condition": [
+        "software",
+        "Not(duplicate)",
+        "collision",
+        "disk_failure"
+      ],
+      "result": "sat",
+      "inputs": [
+        true,
+        false,
+        true,
+        true
+      ],
+      "expected": "rollback",
+      "observed": [
+        "software",
+        "2 draws",
+        "rollback"
+      ]
+    },
+    {
+      "path": 3,
+      "condition": [
+        "software",
+        "Not(duplicate)",
+        "collision",
+        "Not(disk_failure)"
+      ],
+      "result": "sat",
+      "inputs": [
+        true,
+        false,
+        true,
+        false
+      ],
+      "expected": "registered",
+      "observed": [
+        "software",
+        "2 draws",
+        "registered"
+      ]
+    },
+    {
+      "path": 4,
+      "condition": [
+        "software",
+        "Not(duplicate)",
+        "Not(collision)",
+        "disk_failure"
+      ],
+      "result": "sat",
+      "inputs": [
+        true,
+        false,
+        false,
+        true
+      ],
+      "expected": "rollback",
+      "observed": [
+        "software",
+        "1 draws",
+        "rollback"
+      ]
+    },
+    {
+      "path": 5,
+      "condition": [
+        "software",
+        "Not(duplicate)",
+        "Not(collision)",
+        "Not(disk_failure)"
+      ],
+      "result": "sat",
+      "inputs": [
+        true,
+        false,
+        false,
+        false
+      ],
+      "expected": "registered",
+      "observed": [
+        "software",
+        "1 draws",
+        "registered"
+      ]
+    },
+    {
+      "path": 6,
+      "condition": [
+        "Not(software)",
+        "duplicate"
+      ],
+      "result": "sat",
+      "inputs": [
+        false,
+        true,
+        false,
+        false
+      ],
+      "expected": "duplicate",
+      "observed": [
+        "hardware",
+        "duplicate"
+      ]
+    },
+    {
+      "path": 7,
+      "condition": [
+        "Not(software)",
+        "Not(duplicate)",
+        "collision",
+        "disk_failure"
+      ],
+      "result": "sat",
+      "inputs": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "expected": "rollback",
+      "observed": [
+        "hardware",
+        "2 draws",
+        "rollback"
+      ]
+    },
+    {
+      "path": 8,
+      "condition": [
+        "Not(software)",
+        "Not(duplicate)",
+        "collision",
+        "Not(disk_failure)"
+      ],
+      "result": "sat",
+      "inputs": [
+        false,
+        false,
+        true,
+        false
+      ],
+      "expected": "registered",
+      "observed": [
+        "hardware",
+        "2 draws",
+        "registered"
+      ]
+    },
+    {
+      "path": 9,
+      "condition": [
+        "Not(software)",
+        "Not(duplicate)",
+        "Not(collision)",
+        "disk_failure"
+      ],
+      "result": "sat",
+      "inputs": [
+        false,
+        false,
+        false,
+        true
+      ],
+      "expected": "rollback",
+      "observed": [
+        "hardware",
+        "1 draws",
+        "rollback"
+      ]
+    },
+    {
+      "path": 10,
+      "condition": [
+        "Not(software)",
+        "Not(duplicate)",
+        "Not(collision)",
+        "Not(disk_failure)"
+      ],
+      "result": "sat",
+      "inputs": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "expected": "registered",
+      "observed": [
+        "hardware",
+        "1 draws",
+        "registered"
+      ]
+    }
+  ],
+  "US01-SE-003": [
+    {
+      "expected": null,
+      "model": "normalise",
+      "iteration": 1,
+      "origin": "symbolic",
+      "inputs": {
+        "present": false
+      },
+      "condition": [
+        "Not(present)"
+      ],
+      "observed": null,
+      "calls": [
+        "services.asset_service._normalise"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "strasse",
+      "model": "normalise",
+      "iteration": 2,
+      "origin": "symbolic",
+      "inputs": {
+        "present": true
+      },
+      "condition": [
+        "present"
+      ],
+      "observed": "strasse",
+      "calls": [
+        "services.asset_service._normalise"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": null,
+      "model": "actor",
+      "iteration": 1,
+      "origin": "symbolic",
+      "inputs": {
+        "known": false,
+        "detail": false
+      },
+      "condition": [
+        "Not(known)",
+        "Not(detail)"
+      ],
+      "observed": null,
+      "calls": [
+        "services.audit_service.new_audit_entry",
+        "services.audit_service.utc_now"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": null,
+      "model": "actor",
+      "iteration": 2,
+      "origin": "symbolic",
+      "inputs": {
+        "known": false,
+        "detail": true
+      },
+      "condition": [
+        "Not(known)",
+        "detail"
+      ],
+      "observed": null,
+      "calls": [
+        "services.audit_service.new_audit_entry",
+        "services.audit_service.utc_now"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "42",
+      "model": "actor",
+      "iteration": 3,
+      "origin": "symbolic",
+      "inputs": {
+        "known": true,
+        "detail": false
+      },
+      "condition": [
+        "known",
+        "Not(detail)"
+      ],
+      "observed": "42",
+      "calls": [
+        "services.audit_service.new_audit_entry",
+        "services.audit_service.utc_now"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "42",
+      "model": "actor",
+      "iteration": 4,
+      "origin": "symbolic",
+      "inputs": {
+        "known": true,
+        "detail": true
+      },
+      "condition": [
+        "known",
+        "detail"
+      ],
+      "observed": "42",
+      "calls": [
+        "services.audit_service.new_audit_entry",
+        "services.audit_service.utc_now"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "initialized",
+      "model": "storage",
+      "iteration": 1,
+      "origin": "symbolic",
+      "inputs": {
+        "present": false,
+        "root": false,
+        "collection": false
+      },
+      "condition": [
+        "Not(present)"
+      ],
+      "observed": "initialized",
+      "calls": [
+        "database.db_json.load_db",
+        "database.db_json._empty_db",
+        "database.db_json.save_db"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "invalid root or collection",
+      "model": "storage",
+      "iteration": 2,
+      "origin": "symbolic",
+      "inputs": {
+        "present": true,
+        "root": false,
+        "collection": false
+      },
+      "condition": [
+        "present",
+        "Not(root)"
+      ],
+      "observed": "Expected a JSON object at the root of /var/folders/c6/n3myyxtd0jbblk078pr7hl_h0000gn/T/tmptid7wrsy/probe.json",
+      "calls": [
+        "database.db_json.load_db"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "invalid root or collection",
+      "model": "storage",
+      "iteration": 3,
+      "origin": "symbolic",
+      "inputs": {
+        "present": true,
+        "root": true,
+        "collection": false
+      },
+      "condition": [
+        "present",
+        "root",
+        "Not(collection)"
+      ],
+      "observed": "Collection 'hardware_assets' must be a JSON object",
+      "calls": [
+        "database.db_json.load_db"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "loaded",
+      "model": "storage",
+      "iteration": 4,
+      "origin": "symbolic",
+      "inputs": {
+        "present": true,
+        "root": true,
+        "collection": true
+      },
+      "condition": [
+        "present",
+        "root",
+        "collection"
+      ],
+      "observed": "loaded",
+      "calls": [
+        "database.db_json.load_db"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "missing user_id",
+      "model": "menu",
+      "iteration": 1,
+      "origin": "symbolic",
+      "inputs": {
+        "authenticated": false,
+        "software": false,
+        "cancel": false,
+        "virtual": false
+      },
+      "condition": [
+        "Not(authenticated)"
+      ],
+      "observed": "missing user_id",
+      "calls": [
+        "terminal.asset_manager.AssetManagerMenu.__init__"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "Laptop",
+      "model": "menu",
+      "iteration": 2,
+      "origin": "symbolic",
+      "inputs": {
+        "authenticated": true,
+        "software": false,
+        "cancel": false,
+        "virtual": false
+      },
+      "condition": [
+        "authenticated",
+        "Not(software)",
+        "Not(cancel)",
+        "Not(virtual)"
+      ],
+      "observed": "Laptop",
+      "calls": [
+        "terminal.asset_manager.AssetManagerMenu.__init__",
+        "terminal.asset_manager.AssetManagerMenu.run",
+        "terminal.asset_manager.AssetManagerMenu.register_hardware",
+        "terminal.asset_manager.AssetManagerMenu._common_fields",
+        "models.asset_request.HardwareRegistrationRequest.validate_hardware",
+        "services.asset_service.register_asset",
+        "services.asset_service.register_hardware",
+        "services.asset_service._normalise",
+        "services.asset_service._generate_asset_id",
+        "models.asset_schema.__create_fn__.<locals>.__init__",
+        "models.asset_schema.utc_now",
+        "models.asset_schema.HardwareAsset.to_dict",
+        "models.asset_schema.BaseAsset.to_dict",
+        "services.asset_service._save_registration",
+        "services.audit_service.new_audit_entry",
+        "services.audit_service.utc_now",
+        "database.db_json.transaction",
+        "database.db_json.save_db",
+        "services.asset_service.get_asset"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "Virtual Machine",
+      "model": "menu",
+      "iteration": 3,
+      "origin": "symbolic",
+      "inputs": {
+        "authenticated": true,
+        "software": false,
+        "cancel": false,
+        "virtual": true
+      },
+      "condition": [
+        "authenticated",
+        "Not(software)",
+        "Not(cancel)",
+        "virtual"
+      ],
+      "observed": "Virtual Machine",
+      "calls": [
+        "terminal.asset_manager.AssetManagerMenu.__init__",
+        "terminal.asset_manager.AssetManagerMenu.run",
+        "terminal.asset_manager.AssetManagerMenu.register_hardware",
+        "terminal.asset_manager.AssetManagerMenu._common_fields",
+        "models.asset_request.HardwareRegistrationRequest.validate_hardware",
+        "services.asset_service.register_asset",
+        "services.asset_service.register_hardware",
+        "services.asset_service._normalise",
+        "services.asset_service._generate_asset_id",
+        "models.asset_schema.__create_fn__.<locals>.__init__",
+        "models.asset_schema.utc_now",
+        "models.asset_schema.HardwareAsset.to_dict",
+        "models.asset_schema.BaseAsset.to_dict",
+        "services.asset_service._save_registration",
+        "services.audit_service.new_audit_entry",
+        "services.audit_service.utc_now",
+        "database.db_json.transaction",
+        "database.db_json.save_db",
+        "services.asset_service.get_asset"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "cancelled",
+      "model": "menu",
+      "iteration": 4,
+      "origin": "symbolic",
+      "inputs": {
+        "authenticated": true,
+        "software": false,
+        "cancel": true,
+        "virtual": false
+      },
+      "condition": [
+        "authenticated",
+        "Not(software)",
+        "cancel"
+      ],
+      "observed": "cancelled",
+      "calls": [
+        "terminal.asset_manager.AssetManagerMenu.__init__",
+        "terminal.asset_manager.AssetManagerMenu.run",
+        "terminal.asset_manager.AssetManagerMenu.register_hardware",
+        "terminal.asset_manager.AssetManagerMenu._common_fields"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "Application",
+      "model": "menu",
+      "iteration": 5,
+      "origin": "symbolic",
+      "inputs": {
+        "authenticated": true,
+        "software": true,
+        "cancel": false,
+        "virtual": false
+      },
+      "condition": [
+        "authenticated",
+        "software",
+        "Not(cancel)"
+      ],
+      "observed": "Application",
+      "calls": [
+        "terminal.asset_manager.AssetManagerMenu.__init__",
+        "terminal.asset_manager.AssetManagerMenu.run",
+        "terminal.asset_manager.AssetManagerMenu.register_software",
+        "terminal.asset_manager.AssetManagerMenu._common_fields",
+        "services.asset_service.register_asset",
+        "services.asset_service.register_software",
+        "services.asset_service._normalise",
+        "services.asset_service._generate_asset_id",
+        "models.asset_schema.__create_fn__.<locals>.__init__",
+        "models.asset_schema.utc_now",
+        "models.asset_schema.BaseAsset.to_dict",
+        "services.asset_service._save_registration",
+        "services.audit_service.new_audit_entry",
+        "services.audit_service.utc_now",
+        "database.db_json.transaction",
+        "database.db_json.save_db",
+        "services.asset_service.get_asset"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "cancelled",
+      "model": "menu",
+      "iteration": 6,
+      "origin": "symbolic",
+      "inputs": {
+        "authenticated": true,
+        "software": true,
+        "cancel": true,
+        "virtual": false
+      },
+      "condition": [
+        "authenticated",
+        "software",
+        "cancel"
+      ],
+      "observed": "cancelled",
+      "calls": [
+        "terminal.asset_manager.AssetManagerMenu.__init__",
+        "terminal.asset_manager.AssetManagerMenu.run",
+        "terminal.asset_manager.AssetManagerMenu.register_software",
+        "terminal.asset_manager.AssetManagerMenu._common_fields"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "unsupported",
+      "model": "route",
+      "iteration": 1,
+      "origin": "symbolic",
+      "inputs": {
+        "supported": false,
+        "software": false,
+        "purchased": false,
+        "warranty": false,
+        "duplicate": false
+      },
+      "condition": [
+        "Not(supported)"
+      ],
+      "observed": "unsupported",
+      "calls": [
+        "services.asset_service.register_asset"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "created",
+      "model": "route",
+      "iteration": 2,
+      "origin": "symbolic",
+      "inputs": {
+        "supported": true,
+        "software": false,
+        "purchased": false,
+        "warranty": false,
+        "duplicate": false
+      },
+      "condition": [
+        "supported",
+        "Not(software)",
+        "Not(purchased)",
+        "Not(warranty)",
+        "Not(duplicate)"
+      ],
+      "observed": "created",
+      "calls": [
+        "models.asset_request.HardwareRegistrationRequest.validate_hardware",
+        "routes.asset.create_asset",
+        "services.asset_service.register_asset",
+        "services.asset_service.register_hardware",
+        "services.asset_service._normalise",
+        "services.asset_service._generate_asset_id",
+        "models.asset_schema.__create_fn__.<locals>.__init__",
+        "models.asset_schema.utc_now",
+        "models.asset_schema.HardwareAsset.to_dict",
+        "models.asset_schema.BaseAsset.to_dict",
+        "services.asset_service._save_registration",
+        "services.audit_service.new_audit_entry",
+        "services.audit_service.utc_now",
+        "database.db_json.transaction",
+        "database.db_json.save_db",
+        "database.db_json.load_db"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "409",
+      "model": "route",
+      "iteration": 3,
+      "origin": "symbolic",
+      "inputs": {
+        "supported": true,
+        "software": false,
+        "purchased": false,
+        "warranty": false,
+        "duplicate": true
+      },
+      "condition": [
+        "supported",
+        "Not(software)",
+        "Not(purchased)",
+        "Not(warranty)",
+        "duplicate"
+      ],
+      "observed": "409",
+      "calls": [
+        "models.asset_request.HardwareRegistrationRequest.validate_hardware",
+        "routes.asset.create_asset",
+        "services.asset_service.register_asset",
+        "services.asset_service.register_hardware",
+        "services.asset_service._normalise",
+        "services.asset_service._generate_asset_id",
+        "models.asset_schema.__create_fn__.<locals>.__init__",
+        "models.asset_schema.utc_now",
+        "models.asset_schema.HardwareAsset.to_dict",
+        "models.asset_schema.BaseAsset.to_dict",
+        "services.asset_service._save_registration",
+        "services.audit_service.new_audit_entry",
+        "services.audit_service.utc_now",
+        "database.db_json.transaction",
+        "database.db_json.save_db"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "created",
+      "model": "route",
+      "iteration": 4,
+      "origin": "symbolic",
+      "inputs": {
+        "supported": true,
+        "software": false,
+        "purchased": false,
+        "warranty": true,
+        "duplicate": false
+      },
+      "condition": [
+        "supported",
+        "Not(software)",
+        "Not(purchased)",
+        "warranty",
+        "Not(duplicate)"
+      ],
+      "observed": "created",
+      "calls": [
+        "models.asset_request.HardwareRegistrationRequest.validate_hardware",
+        "routes.asset.create_asset",
+        "services.asset_service.register_asset",
+        "services.asset_service.register_hardware",
+        "services.asset_service._normalise",
+        "services.asset_service._generate_asset_id",
+        "models.asset_schema.__create_fn__.<locals>.__init__",
+        "models.asset_schema.utc_now",
+        "models.asset_schema.HardwareAsset.to_dict",
+        "models.asset_schema.BaseAsset.to_dict",
+        "services.asset_service._save_registration",
+        "services.audit_service.new_audit_entry",
+        "services.audit_service.utc_now",
+        "database.db_json.transaction",
+        "database.db_json.save_db",
+        "database.db_json.load_db"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "409",
+      "model": "route",
+      "iteration": 5,
+      "origin": "symbolic",
+      "inputs": {
+        "supported": true,
+        "software": false,
+        "purchased": false,
+        "warranty": true,
+        "duplicate": true
+      },
+      "condition": [
+        "supported",
+        "Not(software)",
+        "Not(purchased)",
+        "warranty",
+        "duplicate"
+      ],
+      "observed": "409",
+      "calls": [
+        "models.asset_request.HardwareRegistrationRequest.validate_hardware",
+        "routes.asset.create_asset",
+        "services.asset_service.register_asset",
+        "services.asset_service.register_hardware",
+        "services.asset_service._normalise",
+        "services.asset_service._generate_asset_id",
+        "models.asset_schema.__create_fn__.<locals>.__init__",
+        "models.asset_schema.utc_now",
+        "models.asset_schema.HardwareAsset.to_dict",
+        "models.asset_schema.BaseAsset.to_dict",
+        "services.asset_service._save_registration",
+        "services.audit_service.new_audit_entry",
+        "services.audit_service.utc_now",
+        "database.db_json.transaction",
+        "database.db_json.save_db"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "created",
+      "model": "route",
+      "iteration": 6,
+      "origin": "symbolic",
+      "inputs": {
+        "supported": true,
+        "software": false,
+        "purchased": true,
+        "warranty": false,
+        "duplicate": false
+      },
+      "condition": [
+        "supported",
+        "Not(software)",
+        "purchased",
+        "Not(warranty)",
+        "Not(duplicate)"
+      ],
+      "observed": "created",
+      "calls": [
+        "models.asset_request.HardwareRegistrationRequest.validate_hardware",
+        "routes.asset.create_asset",
+        "services.asset_service.register_asset",
+        "services.asset_service.register_hardware",
+        "services.asset_service._normalise",
+        "services.asset_service._generate_asset_id",
+        "models.asset_schema.__create_fn__.<locals>.__init__",
+        "models.asset_schema.utc_now",
+        "models.asset_schema.HardwareAsset.to_dict",
+        "models.asset_schema.BaseAsset.to_dict",
+        "services.asset_service._save_registration",
+        "services.audit_service.new_audit_entry",
+        "services.audit_service.utc_now",
+        "database.db_json.transaction",
+        "database.db_json.save_db",
+        "database.db_json.load_db"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "409",
+      "model": "route",
+      "iteration": 7,
+      "origin": "symbolic",
+      "inputs": {
+        "supported": true,
+        "software": false,
+        "purchased": true,
+        "warranty": false,
+        "duplicate": true
+      },
+      "condition": [
+        "supported",
+        "Not(software)",
+        "purchased",
+        "Not(warranty)",
+        "duplicate"
+      ],
+      "observed": "409",
+      "calls": [
+        "models.asset_request.HardwareRegistrationRequest.validate_hardware",
+        "routes.asset.create_asset",
+        "services.asset_service.register_asset",
+        "services.asset_service.register_hardware",
+        "services.asset_service._normalise",
+        "services.asset_service._generate_asset_id",
+        "models.asset_schema.__create_fn__.<locals>.__init__",
+        "models.asset_schema.utc_now",
+        "models.asset_schema.HardwareAsset.to_dict",
+        "models.asset_schema.BaseAsset.to_dict",
+        "services.asset_service._save_registration",
+        "services.audit_service.new_audit_entry",
+        "services.audit_service.utc_now",
+        "database.db_json.transaction",
+        "database.db_json.save_db"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "created",
+      "model": "route",
+      "iteration": 8,
+      "origin": "symbolic",
+      "inputs": {
+        "supported": true,
+        "software": false,
+        "purchased": true,
+        "warranty": true,
+        "duplicate": false
+      },
+      "condition": [
+        "supported",
+        "Not(software)",
+        "purchased",
+        "warranty",
+        "Not(duplicate)"
+      ],
+      "observed": "created",
+      "calls": [
+        "models.asset_request.HardwareRegistrationRequest.validate_hardware",
+        "routes.asset.create_asset",
+        "services.asset_service.register_asset",
+        "services.asset_service.register_hardware",
+        "services.asset_service._normalise",
+        "services.asset_service._generate_asset_id",
+        "models.asset_schema.__create_fn__.<locals>.__init__",
+        "models.asset_schema.utc_now",
+        "models.asset_schema.HardwareAsset.to_dict",
+        "models.asset_schema.BaseAsset.to_dict",
+        "services.asset_service._save_registration",
+        "services.audit_service.new_audit_entry",
+        "services.audit_service.utc_now",
+        "database.db_json.transaction",
+        "database.db_json.save_db",
+        "database.db_json.load_db"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "409",
+      "model": "route",
+      "iteration": 9,
+      "origin": "symbolic",
+      "inputs": {
+        "supported": true,
+        "software": false,
+        "purchased": true,
+        "warranty": true,
+        "duplicate": true
+      },
+      "condition": [
+        "supported",
+        "Not(software)",
+        "purchased",
+        "warranty",
+        "duplicate"
+      ],
+      "observed": "409",
+      "calls": [
+        "models.asset_request.HardwareRegistrationRequest.validate_hardware",
+        "routes.asset.create_asset",
+        "services.asset_service.register_asset",
+        "services.asset_service.register_hardware",
+        "services.asset_service._normalise",
+        "services.asset_service._generate_asset_id",
+        "models.asset_schema.__create_fn__.<locals>.__init__",
+        "models.asset_schema.utc_now",
+        "models.asset_schema.HardwareAsset.to_dict",
+        "models.asset_schema.BaseAsset.to_dict",
+        "services.asset_service._save_registration",
+        "services.audit_service.new_audit_entry",
+        "services.audit_service.utc_now",
+        "database.db_json.transaction",
+        "database.db_json.save_db"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "created",
+      "model": "route",
+      "iteration": 10,
+      "origin": "symbolic",
+      "inputs": {
+        "supported": true,
+        "software": true,
+        "purchased": false,
+        "warranty": false,
+        "duplicate": false
+      },
+      "condition": [
+        "supported",
+        "software",
+        "Not(purchased)",
+        "Not(duplicate)"
+      ],
+      "observed": "created",
+      "calls": [
+        "routes.asset.create_asset",
+        "services.asset_service.register_asset",
+        "services.asset_service.register_software",
+        "services.asset_service._normalise",
+        "services.asset_service._generate_asset_id",
+        "models.asset_schema.__create_fn__.<locals>.__init__",
+        "models.asset_schema.utc_now",
+        "models.asset_schema.BaseAsset.to_dict",
+        "services.asset_service._save_registration",
+        "services.audit_service.new_audit_entry",
+        "services.audit_service.utc_now",
+        "database.db_json.transaction",
+        "database.db_json.save_db",
+        "database.db_json.load_db"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "409",
+      "model": "route",
+      "iteration": 11,
+      "origin": "symbolic",
+      "inputs": {
+        "supported": true,
+        "software": true,
+        "purchased": false,
+        "warranty": false,
+        "duplicate": true
+      },
+      "condition": [
+        "supported",
+        "software",
+        "Not(purchased)",
+        "duplicate"
+      ],
+      "observed": "409",
+      "calls": [
+        "routes.asset.create_asset",
+        "services.asset_service.register_asset",
+        "services.asset_service.register_software",
+        "services.asset_service._normalise",
+        "services.asset_service._generate_asset_id",
+        "models.asset_schema.__create_fn__.<locals>.__init__",
+        "models.asset_schema.utc_now",
+        "models.asset_schema.BaseAsset.to_dict",
+        "services.asset_service._save_registration",
+        "services.audit_service.new_audit_entry",
+        "services.audit_service.utc_now",
+        "database.db_json.transaction",
+        "database.db_json.save_db"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "created",
+      "model": "route",
+      "iteration": 12,
+      "origin": "symbolic",
+      "inputs": {
+        "supported": true,
+        "software": true,
+        "purchased": true,
+        "warranty": false,
+        "duplicate": false
+      },
+      "condition": [
+        "supported",
+        "software",
+        "purchased",
+        "Not(duplicate)"
+      ],
+      "observed": "created",
+      "calls": [
+        "routes.asset.create_asset",
+        "services.asset_service.register_asset",
+        "services.asset_service.register_software",
+        "services.asset_service._normalise",
+        "services.asset_service._generate_asset_id",
+        "models.asset_schema.__create_fn__.<locals>.__init__",
+        "models.asset_schema.utc_now",
+        "models.asset_schema.BaseAsset.to_dict",
+        "services.asset_service._save_registration",
+        "services.audit_service.new_audit_entry",
+        "services.audit_service.utc_now",
+        "database.db_json.transaction",
+        "database.db_json.save_db",
+        "database.db_json.load_db"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "409",
+      "model": "route",
+      "iteration": 13,
+      "origin": "symbolic",
+      "inputs": {
+        "supported": true,
+        "software": true,
+        "purchased": true,
+        "warranty": false,
+        "duplicate": true
+      },
+      "condition": [
+        "supported",
+        "software",
+        "purchased",
+        "duplicate"
+      ],
+      "observed": "409",
+      "calls": [
+        "routes.asset.create_asset",
+        "services.asset_service.register_asset",
+        "services.asset_service.register_software",
+        "services.asset_service._normalise",
+        "services.asset_service._generate_asset_id",
+        "models.asset_schema.__create_fn__.<locals>.__init__",
+        "models.asset_schema.utc_now",
+        "models.asset_schema.BaseAsset.to_dict",
+        "services.asset_service._save_registration",
+        "services.audit_service.new_audit_entry",
+        "services.audit_service.utc_now",
+        "database.db_json.transaction",
+        "database.db_json.save_db"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "saved",
+      "model": "persist",
+      "iteration": 1,
+      "origin": "symbolic",
+      "inputs": {
+        "retry": false,
+        "fail": false
+      },
+      "condition": [
+        "Not(retry)",
+        "Not(fail)"
+      ],
+      "observed": "saved",
+      "calls": [
+        "database.db_json.save_db",
+        "models.asset_request.HardwareRegistrationRequest.validate_hardware",
+        "services.asset_service.register_hardware",
+        "services.asset_service._normalise",
+        "services.asset_service._generate_asset_id",
+        "models.asset_schema.__create_fn__.<locals>.__init__",
+        "models.asset_schema.utc_now",
+        "models.asset_schema.HardwareAsset.to_dict",
+        "models.asset_schema.BaseAsset.to_dict",
+        "services.asset_service._save_registration",
+        "services.audit_service.new_audit_entry",
+        "services.audit_service.utc_now",
+        "database.db_json.transaction",
+        "database.db_json.load_db"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "rollback",
+      "model": "persist",
+      "iteration": 2,
+      "origin": "symbolic",
+      "inputs": {
+        "retry": false,
+        "fail": true
+      },
+      "condition": [
+        "Not(retry)",
+        "fail"
+      ],
+      "observed": "rollback",
+      "calls": [
+        "database.db_json.save_db",
+        "models.asset_request.HardwareRegistrationRequest.validate_hardware",
+        "services.asset_service.register_hardware",
+        "services.asset_service._normalise",
+        "services.asset_service._generate_asset_id",
+        "models.asset_schema.__create_fn__.<locals>.__init__",
+        "models.asset_schema.utc_now",
+        "models.asset_schema.HardwareAsset.to_dict",
+        "models.asset_schema.BaseAsset.to_dict",
+        "services.asset_service._save_registration",
+        "services.audit_service.new_audit_entry",
+        "services.audit_service.utc_now",
+        "database.db_json.transaction"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "saved",
+      "model": "persist",
+      "iteration": 3,
+      "origin": "symbolic",
+      "inputs": {
+        "retry": true,
+        "fail": false
+      },
+      "condition": [
+        "retry",
+        "Not(fail)"
+      ],
+      "observed": "saved",
+      "calls": [
+        "database.db_json.save_db",
+        "models.asset_request.HardwareRegistrationRequest.validate_hardware",
+        "services.asset_service.register_hardware",
+        "services.asset_service._normalise",
+        "services.asset_service._generate_asset_id",
+        "models.asset_schema.__create_fn__.<locals>.__init__",
+        "models.asset_schema.utc_now",
+        "models.asset_schema.HardwareAsset.to_dict",
+        "models.asset_schema.BaseAsset.to_dict",
+        "services.asset_service._save_registration",
+        "services.audit_service.new_audit_entry",
+        "services.audit_service.utc_now",
+        "database.db_json.transaction",
+        "database.db_json.load_db"
+      ],
+      "flips": [],
+      "result": "sat"
+    },
+    {
+      "expected": "rollback",
+      "model": "persist",
+      "iteration": 4,
+      "origin": "symbolic",
+      "inputs": {
+        "retry": true,
+        "fail": true
+      },
+      "condition": [
+        "retry",
+        "fail"
+      ],
+      "observed": "rollback",
+      "calls": [
+        "database.db_json.save_db",
+        "models.asset_request.HardwareRegistrationRequest.validate_hardware",
+        "services.asset_service.register_hardware",
+        "services.asset_service._normalise",
+        "services.asset_service._generate_asset_id",
+        "models.asset_schema.__create_fn__.<locals>.__init__",
+        "models.asset_schema.utc_now",
+        "models.asset_schema.HardwareAsset.to_dict",
+        "models.asset_schema.BaseAsset.to_dict",
+        "services.asset_service._save_registration",
+        "services.audit_service.new_audit_entry",
+        "services.audit_service.utc_now",
+        "database.db_json.transaction"
+      ],
+      "flips": [],
+      "result": "sat"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-"""Run US-01 techniques in separate processes, preserving raw coverage and observed results."""
+"""Run individual story techniques in separate processes, preserving raw coverage and observed results."""
 
 import argparse
 import csv
@@ -13,17 +13,9 @@ from datetime import datetime
 
 import coverage
 
-ROOT = Path(__file__).resolve().parents[1]
-SCOPE = {
-    "services/asset_service.py": "_normalise _generate_asset_id _save_registration register_asset register_hardware register_software",
-    "terminal/asset_manager.py": "AssetManagerMenu.__init__ AssetManagerMenu.run AssetManagerMenu._common_fields AssetManagerMenu.register_hardware AssetManagerMenu.register_software",
-    "models/asset_request.py": "HardwareRegistrationRequest.validate_hardware",
-    "models/asset_schema.py": "BaseAsset.to_dict HardwareAsset.to_dict",
-    "database/db_json.py": "_empty_db load_db save_db transaction",
-    "services/audit_service.py": "new_audit_entry utc_now",
-    "routes/asset.py": "create_asset",
-}
-RESEARCH = {"symbolic_execution", "concolic_testing"}
+from story_scope import RESEARCH, ROOT, STORIES, modules
+
+MUTANTS = {2: "scripts/check_registration_mutants.py"}
 
 
 class Evidence(unittest.TextTestResult):
@@ -100,6 +92,7 @@ class Evidence(unittest.TextTestResult):
                 "validate_hardware",
             )
         if key in {
+            "US01-BR-014",
             "US01-L-016",
             "US01-CT-033",
             "US01-BV-052",
@@ -129,9 +122,10 @@ class Evidence(unittest.TextTestResult):
             )
         if hasattr(test, "trace"):
             self.traces[key] = test.trace
+        story_number = int(Path(path).stem.split("_")[1][2:])
         self.rows.append(
             dict(
-                story="US-01 #2",
+                story=f"US-{story_number:02d} #{story_number+1}",
                 id=key,
                 category=path.split("/")[2],
                 technique=path.split("/")[3],
@@ -165,12 +159,12 @@ class Evidence(unittest.TextTestResult):
         )
 
 
-def run_module(module, out):
+def run_module(module, out, scope):
     out.mkdir(parents=True, exist_ok=True)
     sys.path.insert(0, str(ROOT))
     cov = coverage.Coverage(
         branch=True,
-        include=list(SCOPE),
+        include=list(scope),
         data_file=str(out / ".coverage"),
         config_file=False,
     )
@@ -186,14 +180,14 @@ def run_module(module, out):
     (out / "cases.json").write_text(json.dumps(result.rows, default=str, indent=2))
     (out / "traces.json").write_text(json.dumps(result.traces, indent=2))
     # Include uncalled production modules even if Python never imported them.
-    files = list(SCOPE)
+    files = list(scope)
     cov.report(morfs=files, show_missing=True)
     cov.json_report(morfs=files, outfile=str(out / "coverage.json"))
     cov.html_report(morfs=files, directory=str(out / "html"))
     return int(not result.wasSuccessful())
 
 
-def summarize(out):
+def summarize(out, scope):
     rows = []
     table = [
         "|Technique|Tests|Pass|Fail|Skip|Statements|Pure branches|Missing branches|Partial|",
@@ -208,7 +202,7 @@ def summarize(out):
         rows.extend(cases)
         details = {
             f"{path}:{fn}": data[path]["functions"][fn]
-            for path, names in SCOPE.items()
+            for path, names in scope.items()
             for fn in names.split()
         }
         (folder / "functions.json").write_text(json.dumps(details, indent=2))
@@ -297,7 +291,7 @@ def summarize(out):
         )
         union.get_data().update(merged)
         union.save()
-        union.json_report(morfs=list(SCOPE), outfile=str(out / "union.json"))
+        union.json_report(morfs=list(scope), outfile=str(out / "union.json"))
         (out / "13_coverage_summary.md").write_text("\n".join(table) + "\n")
         print("\n".join(table))
 
@@ -305,23 +299,32 @@ def summarize(out):
 def main():
     os.chdir(ROOT)
     parser = argparse.ArgumentParser()
-    parser.add_argument("--story", type=int, choices=[2], default=2)
+    parser.add_argument("--story", type=int, choices=sorted(STORIES), default=2)
     parser.add_argument("--technique")
+    parser.add_argument("--focused", action="store_true",
+                        help="Record per-test coverage and assertions for audit, skip research and external tools")
     parser.add_argument("--group", choices=["blackbox", "whitebox", "research"])
     parser.add_argument(
         "--all", action="store_true", help="Include existing regression suites"
     )
     parser.add_argument("--worker", nargs=2, help=argparse.SUPPRESS)
     args = parser.parse_args()
+    _, scope = STORIES[args.story]
+    if not scope:
+        parser.error("No implemented production scope for this issue")
+    if args.focused and (args.all or args.group == "research" or args.technique in RESEARCH):
+        parser.error("--focused excludes research and full regression")
     if args.worker:
-        return run_module(args.worker[0], Path(args.worker[1]))
-    out = ROOT / ".story-results/issue-2" / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+        return run_module(args.worker[0], Path(args.worker[1]),scope)
+    out = ROOT / f".story-results/issue-{args.story}" / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     out.mkdir(parents=True)
     print(out, flush=True)
     failed = False
     selected = []
-    for path in sorted(Path("wkpk1/test").glob("*/*/test_us01_asset_registration.py")):
+    for path in modules(args.story):
         tech = path.parent.name
+        if args.focused and tech in RESEARCH:
+            continue
         if args.technique and tech != args.technique:
             continue
         if args.group and not (
@@ -333,6 +336,12 @@ def main():
         selected.append((tech, ".".join(path.with_suffix("").parts)))
     if not selected:
         parser.error("No matching test package")
+    # Keep historical unittest trace exports for the original suite.
+    use_legacy = args.story == 2 and len({tech for tech, _ in selected}) == len(selected)
+    if args.focused or not use_legacy:
+        from focused_runner import dispatch
+        failed = dispatch(args.story, out, selected)
+        selected = []
     for tech, module in selected:
         folder = out / tech
         folder.mkdir()
@@ -340,20 +349,21 @@ def main():
             "w"
         ) as log:
             code = subprocess.call(
-                [sys.executable, __file__, "--worker", module, str(folder)],
+                [sys.executable, __file__, "--story",str(args.story),"--worker", module, str(folder)],
                 env=dict(os.environ, ITAM_DATA_DIR=tmp),
                 stdout=log,
                 stderr=subprocess.STDOUT,
             )
-        if tech == "mutation_testing" and not code:
+        if tech == "mutation_testing" and args.story in MUTANTS and not code:
             with (folder / "mutants.csv").open("w") as report:
                 code = subprocess.call(
-                    [sys.executable, "scripts/check_registration_mutants.py"],
+                    [sys.executable, MUTANTS[args.story]],
                     stdout=report,
                 )
         print(tech, "FAILED" if code else "COMPLETED", flush=True)
         failed |= bool(code)
-    summarize(out)
+    if selected:
+        summarize(out,scope)
     if args.all:
         for package in ("tests", "wkpk1/test"):
             with tempfile.TemporaryDirectory() as tmp, (
