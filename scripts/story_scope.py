@@ -9,6 +9,7 @@ TITLES = {
     2: "Registration",
     4: "Search",
     5: "Allocation",
+    6: "Transfer and return",
 }
 TECHNIQUES = dict(
     zip(
@@ -50,6 +51,13 @@ ROOTS = {
         REQUEST: "AssetAssignmentRequest.validate_assignment_dates",
         SCHEMA: "AssetAssignment.to_dict",
         "database/seed.py": "seed",
+        DB: "load_db",
+    },
+    6: {
+        MENU: "AssetManagerMenu.assignment_menu AssetManagerMenu.record_return AssetManagerMenu.transfer",
+        LIFE: "record_return transfer_asset",
+        SCHEMA: "AssetAssignment.to_dict",
+        "models/asset_lifecycle_schema.py": "AssetTransferRequest.check_dates",
         DB: "load_db",
     },
 }
