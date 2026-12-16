@@ -134,3 +134,24 @@ class Edges(Registration):
         self.assertIsNone(vm["manufacturer"])
         self.assertEqual(vm["unique_identifier"], "vm1")
         self.assertEqual(len(db["software_assets"]), 1)
+
+    def test_br_014_correct_invalid_purchase_inputs(self):
+        """US01-BR-014 #2 Invalid choices, dates and costs retry before one registration."""
+        from datetime import date
+        from terminal.asset_manager import AssetManagerMenu
+        from terminal.ui import Logout
+
+        menu = AssetManagerMenu({"user_id": 42, "full_name": "Test"}, None)
+        keys = [
+            "invalid", "1", "unknown", "1", "", "Laptop", "HQ",
+            "2025-02-29", "today", "", "abc", "-1", "0",
+            "Dell", "Latitude", "SN-1", "", "", "0",
+        ]
+        with patch("builtins.input", side_effect=keys), patch("builtins.print"), self.assertRaises(Logout):
+            menu.run()
+        db = db_json.load_db()
+        asset, = db["hardware_assets"].values()
+        self.assertEqual(asset["asset_type"], "Laptop")
+        self.assertEqual(asset["purchase_date"], date.today().isoformat())
+        self.assertEqual(asset["cost"], 0)
+        self.assertEqual(len(db["audit_logs"]), 1)

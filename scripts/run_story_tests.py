@@ -13,26 +13,9 @@ from datetime import datetime
 
 import coverage
 
-ROOT = Path(__file__).resolve().parents[1]
-REGISTRATION = {
-    "services/asset_service.py": "_normalise _generate_asset_id _save_registration register_asset register_hardware register_software",
-    "terminal/asset_manager.py": "AssetManagerMenu.__init__ AssetManagerMenu.run AssetManagerMenu._common_fields AssetManagerMenu.register_hardware AssetManagerMenu.register_software",
-    "models/asset_request.py": "HardwareRegistrationRequest.validate_hardware",
-    "models/asset_schema.py": "BaseAsset.to_dict HardwareAsset.to_dict",
-    "database/db_json.py": "_empty_db load_db save_db transaction",
-    "services/audit_service.py": "new_audit_entry utc_now",
-    "routes/asset.py": "create_asset",
-}
-DISCOVERY = {
-    "services/asset_service.py": "get_asset list_assets search_assets search_assets.contains",
-    "terminal/asset_manager.py": "all_assets page_size AssetManagerMenu.run AssetManagerMenu.list_assets AssetManagerMenu.search_assets AssetManagerMenu.view_asset",
-    "routes/asset.py": "get_assets get_asset_by_id",
-}
-STORIES = {
-    2: ("test_us01_asset_registration.py", REGISTRATION),
-    4: ("test_us03_asset_search.py", DISCOVERY),
-}
-RESEARCH = {"symbolic_execution", "concolic_testing"}
+from story_scope import RESEARCH, ROOT, STORIES, modules
+
+MUTANTS = {2: "scripts/check_registration_mutants.py", 4: "scripts/check_search_mutants.py"}
 
 
 class Evidence(unittest.TextTestResult):
@@ -109,6 +92,7 @@ class Evidence(unittest.TextTestResult):
                 "validate_hardware",
             )
         if key in {
+            "US01-BR-014",
             "US01-L-016",
             "US01-CT-033",
             "US01-BV-052",
@@ -140,9 +124,10 @@ class Evidence(unittest.TextTestResult):
             target,cls,function=method.target
         if hasattr(test, "trace"):
             self.traces[key] = test.trace
+        story_number = int(Path(path).stem.split("_")[1][2:])
         self.rows.append(
             dict(
-                story="US-03 #4" if key.startswith("US03-") else "US-01 #2",
+                story=f"US-{story_number:02d} #{story_number+1}",
                 id=key,
                 category=path.split("/")[2],
                 technique=path.split("/")[3],
@@ -318,13 +303,19 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--story", type=int, choices=sorted(STORIES), default=2)
     parser.add_argument("--technique")
+    parser.add_argument("--focused", action="store_true",
+                        help="Record per-test coverage and assertions for audit, skip research and external tools")
     parser.add_argument("--group", choices=["blackbox", "whitebox", "research"])
     parser.add_argument(
         "--all", action="store_true", help="Include existing regression suites"
     )
     parser.add_argument("--worker", nargs=2, help=argparse.SUPPRESS)
     args = parser.parse_args()
-    filename,scope=STORIES[args.story]
+    _, scope = STORIES[args.story]
+    if not scope:
+        parser.error("No implemented production scope for this issue")
+    if args.focused and (args.all or args.group == "research" or args.technique in RESEARCH):
+        parser.error("--focused excludes research and full regression")
     if args.worker:
         return run_module(args.worker[0], Path(args.worker[1]),scope)
     out = ROOT / f".story-results/issue-{args.story}" / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
@@ -332,8 +323,10 @@ def main():
     print(out, flush=True)
     failed = False
     selected = []
-    for path in sorted(Path("wkpk1/test").glob(f"*/*/{filename}")):
+    for path in modules(args.story):
         tech = path.parent.name
+        if args.focused and tech in RESEARCH:
+            continue
         if args.technique and tech != args.technique:
             continue
         if args.group and not (
@@ -345,6 +338,12 @@ def main():
         selected.append((tech, ".".join(path.with_suffix("").parts)))
     if not selected:
         parser.error("No matching test package")
+    # Keep historical unittest trace exports for the two original suites.
+    use_legacy = args.story in (2, 4) and len({tech for tech, _ in selected}) == len(selected)
+    if args.focused or not use_legacy:
+        from focused_runner import dispatch
+        failed = dispatch(args.story, out, selected)
+        selected = []
     for tech, module in selected:
         folder = out / tech
         folder.mkdir()
@@ -357,15 +356,16 @@ def main():
                 stdout=log,
                 stderr=subprocess.STDOUT,
             )
-        if tech == "mutation_testing" and not code:
+        if tech == "mutation_testing" and args.story in MUTANTS and not code:
             with (folder / "mutants.csv").open("w") as report:
                 code = subprocess.call(
-                    [sys.executable, "scripts/check_registration_mutants.py" if args.story==2 else "scripts/check_search_mutants.py"],
+                    [sys.executable, MUTANTS[args.story]],
                     stdout=report,
                 )
         print(tech, "FAILED" if code else "COMPLETED", flush=True)
         failed |= bool(code)
-    summarize(out,scope)
+    if selected:
+        summarize(out,scope)
     if args.all:
         for package in ("tests", "wkpk1/test"):
             with tempfile.TemporaryDirectory() as tmp, (
