@@ -15,6 +15,7 @@ COLLECTIONS = (
     "software_assets",
     "software_licences",
     "asset_retirements",
+    "maintenance_records",
     "asset_status_history",
     "employees",
     "asset_assignments",

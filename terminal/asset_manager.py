@@ -4,7 +4,9 @@ from typing import get_args
 from pydantic import TypeAdapter
 
 from database import db_json
-from models.asset_lifecycle_schema import AssetReturnRequest, AssetTransferRequest, ReturnCondition
+from models.asset_lifecycle_schema import (
+    AssetDisposalRequest, AssetReturnRequest, AssetTransferRequest, DisposalMethod, ReturnCondition,
+)
 from models.asset_search import InventoryAssetResponse
 from models.asset_request import (
     HARDWARE_TYPES, SOFTWARE_TYPES, AssetAssignmentRequest, HardwareRegistrationRequest, SoftwareRegistrationRequest,
@@ -12,7 +14,7 @@ from models.asset_request import (
 from services import asset_lifecycle_service as lifecycle
 from services import asset_service
 
-from .ui import ask, ask_choice, ask_date, ask_float, ask_int, details, out, run_menu, table
+from .ui import ask, ask_choice, ask_date, ask_float, ask_int, ask_list, ask_yes_no, details, out, run_menu, table
 
 
 ASSET_COLUMNS = [
@@ -77,6 +79,8 @@ class AssetManagerMenu:
             ("Search and filter assets", self.search_assets),
             ("View asset details", self.view_asset),
             ("Asset assignments", self.assignment_menu),
+            ("Retire or dispose of an asset", self.retire),
+            ("Retirement and disposal history", self.disposal_records),
         ], top_level=True)
 
     def assignment_menu(self):
@@ -188,3 +192,29 @@ class AssetManagerMenu:
         request = SoftwareRegistrationRequest(category="Software", asset_type=asset_type, **fields)
         asset = asset_service.register_asset(request, performed_by=self.actor_id)
         out(f"  Registered {asset['asset_id']}: {asset['title']} ({asset['status']}).")
+
+    def retire(self):
+        """Retire or dispose of an asset (#3). Asks for confirmation because it can't be undone."""
+        asset_id = pick_asset()
+        action = ask_choice("Action", ["Retire", "Dispose"])
+        fields = dict(action=action, effective_date=ask_date("Effective date", default="today"),
+                      reason=ask("Reason"))
+        if action == "Dispose":
+            out("Disposal needs an approval reference, a method and at least one evidence reference.")
+            fields.update(approval_reference=ask("Approval reference"),
+                          disposal_method=ask_choice("Disposal method", list(get_args(DisposalMethod))),
+                          evidence_references=ask_list("Evidence references", required=True))
+        else:
+            fields["approval_reference"] = ask("Approval reference", required=False)
+            fields["evidence_references"] = ask_list("Evidence references")
+        fields["notes"] = ask("Notes", required=False)
+        if not ask_yes_no(f"{action} {asset_id}? This cannot be undone", default=False):
+            out("  Cancelled.")
+            return
+        record = lifecycle.retire_or_dispose(asset_id, AssetDisposalRequest(**fields), self.actor_id)
+        out(f"  {asset_id}: {action.lower()} recorded ({record['retirement_id']}).")
+
+    def disposal_records(self):
+        table(lifecycle.get_disposal_records(pick_asset()),
+              [("retirement_id", "Record"), ("action", "Action"), ("effective_date", "Effective"),
+               ("reason", "Reason"), ("approval_reference", "Approval"), ("disposal_method", "Method")])

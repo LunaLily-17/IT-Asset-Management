@@ -1,10 +1,11 @@
+"""Atomic asset returns, transfers, retirements and disposals."""
 """Atomic asset returns and custody transfers."""
 from copy import deepcopy
 from datetime import date, datetime, timezone
 from uuid import uuid4
 
 from database import db_json
-from models.asset_lifecycle_schema import AssetReturnRequest, AssetTransferRequest
+from models.asset_lifecycle_schema import AssetDisposalRequest, AssetReturnRequest, AssetTransferRequest
 from models.asset_schema import AssetAssignment
 from services import audit_service
 from services.asset_service import (
@@ -15,6 +16,14 @@ from services.asset_service import (
     find_active_assignment,
     find_assignment_asset,
 )
+
+OPEN_MAINTENANCE = {"Scheduled", "In Progress"}
+GOOD_RETURN_CONDITIONS = {"Good", "Fair"}
+
+
+class WorkflowConflict(AssetAssignmentConflict):
+    """The asset cannot enter the requested state."""
+
 
 GOOD_RETURN_CONDITIONS = {"Good", "Fair"}
 
@@ -51,6 +60,7 @@ def _record_return_status(db, asset, new_status, actor, condition, when):
         "asset_id": asset["asset_id"],
         "previous_status": asset.get("status"),
         "new_status": new_status,
+        "source": source,
         "reason": f"Returned in {condition} condition",
         "changed_by": str(actor) if actor is not None else None,
         "changed_at": when,
@@ -103,6 +113,7 @@ def record_return(asset_id: str, return_date: date | None, condition: str, notes
         _close_assignment(asset, assignment, closed_status="Returned", close_date=return_date,
                           condition=condition, notes=notes, actor=performed_by, when=when)
         new_status = status_after_return(condition)
+        _set_status(db, asset, new_status, performed_by, f"Returned in {condition} condition", "return", when)
         _record_return_status(db, asset, new_status, performed_by, condition, when)
         _audit(db, "ASSET_RETURNED", performed_by, asset_id=asset_id,
                assignment_id=assignment["assignment_id"], employee_id=assignment["employee_id"],
@@ -174,3 +185,59 @@ def transfer_asset(asset_id: str, request: AssetTransferRequest, performed_by) -
                assignment_id=new_assignment["assignment_id"],
                previous_assignment_id=current["assignment_id"])
         return {"closed_assignment": deepcopy(current), "new_assignment": deepcopy(new_assignment)}
+
+
+
+def check_disposal_allowed(status: str, action: str, has_active_assignment: bool,
+                           has_open_maintenance: bool) -> None:
+    if has_active_assignment:
+        raise WorkflowConflict("Close the active assignment before retiring or disposing")
+    if status == "Disposed":
+        raise WorkflowConflict("Asset is already disposed")
+    if action == "Retire" and status == "Retired":
+        raise WorkflowConflict("Asset is already retired")
+    if has_open_maintenance:
+        raise WorkflowConflict("Close open maintenance records first")
+
+
+def _has_open_maintenance(db: dict, asset_id: str) -> bool:
+    return any(r["asset_id"] == asset_id and r["status"] in OPEN_MAINTENANCE
+               for r in db["maintenance_records"].values())
+
+
+def retire_or_dispose(asset_id: str, request: AssetDisposalRequest, performed_by) -> dict:
+    """Retire or dispose of an asset (#3) and keep a record with the approval and evidence."""
+    with db_json.transaction() as db:
+        asset = _require_asset(asset_id)
+        check_disposal_allowed(asset.get("status"), request.action,
+                               find_active_assignment(asset_id) is not None,
+                               _has_open_maintenance(db, asset_id))
+        when = _now().isoformat()
+        new_status = "Retired" if request.action == "Retire" else "Disposed"
+        record_id = f"RET-{uuid4().hex[:12].upper()}"
+        record = {
+            "retirement_id": record_id,
+            "asset_id": asset_id,
+            "action": request.action,
+            "previous_status": asset.get("status"),
+            "effective_date": request.effective_date.isoformat(),
+            "reason": request.reason,
+            "approval_reference": request.approval_reference,
+            "disposal_method": request.disposal_method,
+            "evidence_references": list(request.evidence_references),
+            "notes": request.notes,
+            "recorded_by": str(performed_by),
+            "recorded_at": when,
+        }
+        db["asset_retirements"][record_id] = record
+        _set_status(db, asset, new_status, performed_by, request.reason, "disposal", when)
+        _audit(db, "ASSET_RETIRED" if request.action == "Retire" else "ASSET_DISPOSED",
+               performed_by, asset_id=asset_id, retirement_id=record_id)
+        return deepcopy(record)
+
+
+def get_disposal_records(asset_id: str) -> list[dict]:
+    with db_json.DB_LOCK:
+        _require_asset(asset_id)
+        items = [deepcopy(r) for r in db_json.DB["asset_retirements"].values() if r["asset_id"] == asset_id]
+    return sorted(items, key=lambda r: r["recorded_at"])
