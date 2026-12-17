@@ -82,8 +82,11 @@ ROOTS = {
         LIFE: "create_licence list_licences get_licence evaluate_compliance run_compliance_check get_assessment"
     },
     9: {
-        LIFE: "add_maintenance update_maintenance get_maintenance_history",
-        MENU: "AssetManagerMenu._history_columns",
+        MENU: ("AssetManagerMenu.maintenance_menu AssetManagerMenu.add_maintenance "
+               "AssetManagerMenu.update_maintenance AssetManagerMenu.maintenance_history"),
+        "models/asset_lifecycle_schema.py": "MaintenanceCreateRequest.check_dates",
+        DB: "load_db",
+        LIFE: "add_maintenance update_maintenance get_maintenance_history _has_open_maintenance",
     },
     10: {
         LIFE: "change_lifecycle_status get_status_history",
@@ -92,7 +95,6 @@ ROOTS = {
 }
 FUTURE = {
     8: "licenc licens compliance",
-    9: "maintenance repair",
     10: "change_lifecycle status_history change_status",
 }
 
