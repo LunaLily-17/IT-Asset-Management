@@ -1,0 +1,17 @@
+Parameters:
+    Asset:
+        Physical. [property HW]
+        Virtual. [property VM]
+        Software. [property SW]
+    Identifier:
+        Serial. [if HW]
+        Alternate. [if VM]
+        Installation. [if SW]
+        Missing. [error]
+    Inventory:
+        Fresh.
+        Duplicate.
+    Purchase:
+        Unknown.
+        Known.
+        Negative cost. [single]

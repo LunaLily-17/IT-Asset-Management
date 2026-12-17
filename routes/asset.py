@@ -27,8 +27,12 @@ from services.asset_service import (
 router = APIRouter(prefix="/assets", tags=["Assets"])
 
 
-@router.post("", response_model=AssetRegistrationResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "", response_model=AssetRegistrationResponse, status_code=status.HTTP_201_CREATED,
+    responses={409: {"description": "Hardware identifier or software installation ID already registered"}},
+)
 def create_asset(request: Annotated[AssetRegistrationRequest, Body()]):
+    """Register hardware or software as Available with a generated ID and no assignment."""
     try:
         return register_asset(request)
     except DuplicateAssetIdentifierError as exc:

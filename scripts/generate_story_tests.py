@@ -1,0 +1,98 @@
+"""Run Pynguin against disposable copies of the project's Python files."""
+
+import os
+from datetime import datetime
+import shutil
+import signal
+import subprocess
+import sys
+from importlib.metadata import version
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+RUN = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+
+
+def generate(module, mode, metric):
+    out = (
+        ROOT / ".story-results/issue-2" / ("generation-" + RUN) / mode / module / metric
+    )
+    out.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as directory:
+        work = Path(directory)
+        for package in ("database", "models", "services", "terminal"):
+            (work / package).mkdir()
+            for source in (ROOT / package).glob("*.py"):
+                shutil.copy(source, work / package)
+        env = dict(
+            PATH=os.environ["PATH"],
+            HOME=directory,
+            TMPDIR=directory,
+            ITAM_DATA_DIR=str(work / "data"),
+            PYTHONHASHSEED="0",
+            PYNGUIN_DANGER_AWARE="1",
+        )
+        print(out, flush=True)
+        cmd = [
+            str(Path(sys.executable).with_name("pynguin")),
+            "--project-path",
+            ".",
+            "--output-path",
+            str(out / "generated"),
+            "--module-name",
+            module,
+            "--algorithm",
+            "RANDOM",
+            "--assertion-generation",
+            mode,
+            "--seed",
+            "0",
+            "--coverage-metrics",
+            metric,
+            "--create-coverage-report",
+            "True",
+            "--report-dir",
+            str(out / "report"),
+            "--maximum-search-time",
+            "5",
+            "--maximum-test-executions",
+            "30",
+            # Avoid zero-statement reduction trials with a zero execution budget.
+            "--post-process",
+            "False",
+            "--maximum-mutants",
+            "12",
+            "-v",
+        ]
+        with (out / "generation.log").open("w") as log:
+            print(version("pynguin"), file=log)
+            print(cmd, file=log, flush=True)
+            with subprocess.Popen(
+                cmd,
+                cwd=work,
+                env=env,
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
+            ) as result:
+                try:
+                    result.wait(timeout=240)
+                except subprocess.TimeoutExpired:
+                    os.killpg(result.pid, signal.SIGKILL)
+                    print("Timeout", file=log)
+                    return 124
+                print(module, mode, metric, result.returncode, flush=True)
+                return result.returncode
+
+
+if __name__ == "__main__":
+    codes = [
+        generate(module, mode, metric)
+        for module in sys.argv[1:] or ["services.asset_service"]
+        for mode in ("NONE", "MUTATION_ANALYSIS")
+        for metric in ("BRANCH", "LINE")
+    ]
+    sys.exit(int(any(codes)))

@@ -11,3 +11,6 @@ database/backups/
 .coverage
 htmlcov/
 exports/
+
+.story-results/
+.venv-story/
