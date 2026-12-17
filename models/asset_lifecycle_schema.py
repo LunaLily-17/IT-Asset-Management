@@ -145,3 +145,19 @@ class ComplianceAssessmentResponse(BaseModel):
     rationale: list[str]
     assessed_by: str | None = None
     assessed_at: str
+
+
+class LifecycleTransitionRequest(_Strict):
+    new_status: Literal["Available", "Under Maintenance"]
+    reason: NonBlank = Field(max_length=500)
+
+
+class StatusHistoryResponse(BaseModel):
+    history_id: str
+    asset_id: str
+    previous_status: str | None
+    new_status: str
+    reason: str | None = None
+    changed_by: str | None = None
+    changed_at: str
+    source: str

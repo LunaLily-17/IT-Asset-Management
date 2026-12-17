@@ -88,6 +88,7 @@ class AssetManagerMenu:
             ("Update asset details", self.update_asset),
             ("Maintenance and repairs", self.maintenance_menu),
             ("Software licences", self.licence_menu),
+            ("Asset lifecycle management", self.lifecycle_menu),
         ], top_level=True)
 
     def assignment_menu(self):
@@ -351,3 +352,20 @@ class AssetManagerMenu:
 
     def view_assessment(self):
         details(lifecycle.get_assessment(ask("Assessment ID (e.g. LCA-...)")))
+
+    def lifecycle_menu(self):
+        run_menu("Asset lifecycle management", [
+            ("Change asset status", self.change_status),
+            ("View asset status history", self.status_history),
+        ])
+
+    def change_status(self):
+        asset_id = pick_asset()
+        status = ask_choice("New status", ["Available", "Under Maintenance"])
+        asset = lifecycle.change_lifecycle_status(asset_id, status, ask("Reason"), self.actor_id)
+        out(f"  {asset_id} is now {asset['status']}.")
+
+    def status_history(self):
+        table(lifecycle.get_status_history(pick_asset()),
+              [("changed_at", "When"), ("previous_status", "From"), ("new_status", "To"),
+               ("reason", "Reason"), ("changed_by", "By"), ("source", "Source")])

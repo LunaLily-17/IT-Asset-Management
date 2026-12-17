@@ -94,11 +94,9 @@ ROOTS = {
     },
     10: {
         LIFE: "change_lifecycle_status get_status_history",
-        MENU: "AssetManagerMenu.lifecycle_menu",
+        MENU: "AssetManagerMenu.lifecycle_menu AssetManagerMenu.change_status AssetManagerMenu.status_history",
+        DB: "load_db",
     },
-}
-FUTURE = {
-    10: "change_lifecycle status_history change_status",
 }
 
 
@@ -150,22 +148,7 @@ NODES, IMPORTS = inventory()
 
 def scope(issue):
     pending = [(f, name) for f, names in ROOTS[issue].items() for name in names.split()]
-    if issue in FUTURE:
-        pending += [
-            (f, n)
-            for f, n in NODES
-            if any(w in n.lower() for w in FUTURE[issue].split())
-        ]
-    if not any(
-        (f, n) in NODES
-        and n
-        not in {
-            "AssetManagerMenu.lifecycle_menu",
-            "AssetManagerMenu.assets_menu",
-            "AssetManagerMenu._history_columns",
-        }
-        for f, n in pending
-    ):
+    if not any(root in NODES for root in pending):
         return {}
     pending.extend(
         [(MENU, "AssetManagerMenu.run"), (MENU, "AssetManagerMenu.__init__")]
