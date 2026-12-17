@@ -5,6 +5,7 @@ from pydantic import TypeAdapter
 
 from database import db_json
 from models.asset_lifecycle_schema import (
+    MaintenanceCreateRequest, MaintenanceStatus, MaintenanceType, MaintenanceUpdateRequest,
     AssetDisposalRequest, AssetReturnRequest, AssetTransferRequest, DisposalMethod, ReturnCondition,
 )
 from models.asset_search import InventoryAssetResponse
@@ -82,6 +83,7 @@ class AssetManagerMenu:
             ("Retire or dispose of an asset", self.retire),
             ("Retirement and disposal history", self.disposal_records),
             ("Update asset details", self.update_asset),
+            ("Maintenance and repairs", self.maintenance_menu),
         ], top_level=True)
 
     def assignment_menu(self):
@@ -250,3 +252,47 @@ class AssetManagerMenu:
             self._ask_new_text(asset, [("version", "Version")], changes)
         updated = lifecycle.update_asset(asset_id, changes, self.actor_id)
         out(f"  Saved {updated['asset_id']}.")
+
+    def maintenance_menu(self):
+        run_menu("Maintenance", [
+            ("Record maintenance or a repair", self.add_maintenance),
+            ("Update a maintenance record", self.update_maintenance),
+            ("View maintenance history", self.maintenance_history),
+        ])
+
+    def add_maintenance(self):
+        asset_id = pick_asset()
+        status = ask_choice("Status", [s for s in get_args(MaintenanceStatus) if s != "Cancelled"],
+                            default="Scheduled")
+        request = MaintenanceCreateRequest(
+            maintenance_type=ask_choice("Type", list(get_args(MaintenanceType))),
+            description=ask("Description"), status=status,
+            start_date=ask_date("Start date", default="today"),
+            completion_date=ask_date("Completion date", required=status == "Completed"),
+            vendor=ask("Vendor", required=False), cost=ask_float("Cost (GBP)"))
+        record = lifecycle.add_maintenance(asset_id, request, self.actor_id)
+        out(f"  Maintenance {record['maintenance_id']} recorded ({record['status']}).")
+
+    def _history_columns(self):
+        return [("maintenance_id", "ID"), ("maintenance_type", "Type"), ("status", "Status"),
+                ("start_date", "Start"), ("completion_date", "Done"), ("description", "Description")]
+
+    def update_maintenance(self):
+        """Move a maintenance record to its next status."""
+        asset_id = pick_asset()
+        records = lifecycle.get_maintenance_history(asset_id)
+        table(records, self._history_columns(), numbered=True)
+        if not records:
+            return
+        row = ask_int("Record number", minimum=1)
+        if row > len(records):
+            raise ValueError(f"Choose a number from 1 to {len(records)}.")
+        status = ask_choice("New status", ["In Progress", "Completed", "Cancelled"])
+        request = MaintenanceUpdateRequest(status=status,
+                                           completion_date=ask_date("Completion date", required=False),
+                                           notes=ask("Notes", required=False))
+        record = lifecycle.update_maintenance(asset_id, records[row - 1]["maintenance_id"], request, self.actor_id)
+        out(f"  Maintenance {record['maintenance_id']} is now {record['status']}.")
+
+    def maintenance_history(self):
+        table(lifecycle.get_maintenance_history(pick_asset()), self._history_columns())

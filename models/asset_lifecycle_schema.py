@@ -8,6 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 NonBlank = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 DisposalMethod = Literal["Recycled", "Sold", "Destroyed", "Donated", "Returned to Vendor"]
+MaintenanceType = Literal["Preventive", "Repair", "Upgrade", "Inspection"]
+MaintenanceStatus = Literal["Scheduled", "In Progress", "Completed", "Cancelled"]
 ReturnCondition = Literal["Good", "Fair", "Poor", "Damaged"]
 
 
@@ -76,3 +78,29 @@ class AssetUpdateRequest(_Strict):
             if required in self.model_fields_set and getattr(self, required) is None:
                 raise ValueError(f"{required} cannot be cleared")
         return self
+
+
+class MaintenanceCreateRequest(_Strict):
+    maintenance_type: MaintenanceType
+    description: NonBlank = Field(max_length=1000)
+    status: MaintenanceStatus = "Scheduled"
+    start_date: date
+    completion_date: date | None = None
+    vendor: NonBlank | None = None
+    cost: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def check_dates(self):
+        if self.completion_date and self.completion_date < self.start_date:
+            raise ValueError("Completion date cannot precede the start date")
+        if self.status == "Completed" and self.completion_date is None:
+            raise ValueError("A completed record needs a completion_date")
+        if self.status == "Cancelled":
+            raise ValueError("New maintenance cannot start as Cancelled")
+        return self
+
+
+class MaintenanceUpdateRequest(_Strict):
+    status: Literal["In Progress", "Completed", "Cancelled"]
+    completion_date: date | None = None
+    notes: str | None = Field(default=None, max_length=1000)
