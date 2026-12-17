@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TITLES = {
     2: "Registration",
     4: "Search",
+    5: "Allocation",
 }
 TECHNIQUES = dict(
     zip(
@@ -42,6 +43,14 @@ ROOTS = {
     4: {
         MENU: "AssetManagerMenu.list_assets AssetManagerMenu.search_assets AssetManagerMenu.view_asset",
         ROUTES: "get_assets get_asset_by_id",
+    },
+    5: {
+        MENU: "AssetManagerMenu.assignment_menu AssetManagerMenu.assign AssetManagerMenu.current_assignment",
+        ROUTES: "get_current_asset_manager create_asset_assignment get_asset_assignment",
+        REQUEST: "AssetAssignmentRequest.validate_assignment_dates",
+        SCHEMA: "AssetAssignment.to_dict",
+        "database/seed.py": "seed",
+        DB: "load_db",
     },
 }
 FUTURE = {
