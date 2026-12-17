@@ -1,4 +1,5 @@
 """Asset lifecycle inputs."""
+"""US-05 return and transfer inputs."""
 from datetime import date
 from typing import Annotated, Literal
 
