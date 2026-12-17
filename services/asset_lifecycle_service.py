@@ -1,10 +1,13 @@
-"""Atomic asset updates, returns, transfers, retirements and disposals."""
+"""Atomic asset updates and lifecycle operations."""
 from copy import deepcopy
 from datetime import date, datetime, timezone
 from uuid import uuid4
 
 from database import db_json
-from models.asset_lifecycle_schema import AssetDisposalRequest, AssetReturnRequest, AssetTransferRequest, AssetUpdateRequest
+from models.asset_lifecycle_schema import (
+    AssetDisposalRequest, AssetReturnRequest, AssetTransferRequest, AssetUpdateRequest,
+    MaintenanceCreateRequest, MaintenanceUpdateRequest,
+)
 from models.asset_schema import AssetAssignment
 from services import audit_service
 from services.asset_service import (
@@ -19,6 +22,12 @@ from services.asset_service import (
 HARDWARE_ONLY_FIELDS = {"manufacturer", "model", "warranty_expiry"}
 SOFTWARE_ONLY_FIELDS = {"version"}
 OPEN_MAINTENANCE = {"Scheduled", "In Progress"}
+MAINTENANCE_FLOW = {
+    "Scheduled": {"In Progress", "Completed", "Cancelled"},
+    "In Progress": {"Completed", "Cancelled"},
+    "Completed": set(),
+    "Cancelled": set(),
+}
 GOOD_RETURN_CONDITIONS = {"Good", "Fair"}
 
 
@@ -28,6 +37,10 @@ class WorkflowConflict(AssetAssignmentConflict):
 
 class AssetNotFound(AssetAssignmentNotFound):
     """The asset does not exist."""
+
+
+class RecordNotFound(LookupError):
+    """The maintenance record does not belong to this asset."""
 
 
 def _now() -> datetime:
@@ -267,3 +280,92 @@ def update_asset(asset_id: str, changes: dict, performed_by) -> dict:
             asset["updated_at"] = _now().isoformat()
             _audit(db, "ASSET_UPDATED", performed_by, asset_id=asset_id, changes=changed)
         return deepcopy(asset)
+
+
+def _start_maintenance(db, asset, actor, when):
+    """Work in progress takes the asset out of use, but it must be returned by its holder first."""
+    if asset.get("status") == "Assigned":
+        raise WorkflowConflict("Return the asset before starting in-progress maintenance")
+    if asset["status"] != "Under Maintenance":
+        _set_status(db, asset, "Under Maintenance", actor, "Maintenance in progress", "maintenance", when)
+
+
+def _release_if_no_work_in_progress(db, asset, actor, when):
+    """Put the asset back to Available once no other maintenance record is still In Progress."""
+    still_open = any(
+        r["asset_id"] == asset["asset_id"] and r["status"] == "In Progress"
+        for r in db["maintenance_records"].values()
+    )
+    if asset.get("status") == "Under Maintenance" and not still_open:
+        _set_status(db, asset, "Available", actor, "Maintenance finished", "maintenance", when)
+
+
+def add_maintenance(asset_id: str, request: MaintenanceCreateRequest, performed_by) -> dict:
+    """Record planned or ongoing maintenance or a repair."""
+    with db_json.transaction() as db:
+        asset = _require_asset(asset_id)
+        if asset.get("status") in {"Retired", "Disposed"}:
+            raise WorkflowConflict("Retired or disposed assets cannot be scheduled for maintenance")
+        when = _now().isoformat()
+        maintenance_id = f"MNT-{uuid4().hex[:12].upper()}"
+        while maintenance_id in db["maintenance_records"]:
+            maintenance_id = f"MNT-{uuid4().hex[:12].upper()}"
+        record = {
+            "maintenance_id": maintenance_id,
+            "asset_id": asset_id,
+            "maintenance_type": request.maintenance_type,
+            "description": request.description,
+            "status": request.status,
+            "start_date": request.start_date.isoformat(),
+            "completion_date": request.completion_date.isoformat() if request.completion_date else None,
+            "vendor": request.vendor,
+            "cost": request.cost,
+            "notes": [],
+            "recorded_by": str(performed_by),
+            "created_at": when,
+            "updated_at": when,
+        }
+        if request.status == "In Progress":
+            _start_maintenance(db, asset, performed_by, when)
+        db["maintenance_records"][maintenance_id] = record
+        _audit(db, "MAINTENANCE_RECORDED", performed_by, asset_id=asset_id,
+               maintenance_id=maintenance_id, status=request.status)
+        return deepcopy(record)
+
+
+def update_maintenance(asset_id: str, maintenance_id: str,
+                       request: MaintenanceUpdateRequest, performed_by) -> dict:
+    """Validate the transition and update the asset and maintenance history together."""
+    with db_json.transaction() as db:
+        asset = _require_asset(asset_id)
+        record = db["maintenance_records"].get(maintenance_id)
+        if record is None or record["asset_id"] != asset_id:
+            raise RecordNotFound("Maintenance record not found")
+        if request.status not in MAINTENANCE_FLOW[record["status"]]:
+            raise WorkflowConflict(f"Maintenance cannot move from {record['status']} to {request.status}")
+        now = _now()
+        when = now.isoformat()
+        if request.status == "Completed":
+            completion = request.completion_date or now.date()
+            if completion < date.fromisoformat(record["start_date"]):
+                raise ValueError("Completion date cannot precede the start date")
+            record["completion_date"] = completion.isoformat()
+        previous = record["status"]
+        record["status"] = request.status
+        record["updated_at"] = when
+        if request.notes:
+            record["notes"].append({"note": request.notes, "by": str(performed_by), "at": when})
+        if request.status == "In Progress":
+            _start_maintenance(db, asset, performed_by, when)
+        elif previous == "In Progress" or request.status == "Completed":
+            _release_if_no_work_in_progress(db, asset, performed_by, when)
+        _audit(db, "MAINTENANCE_UPDATED", performed_by, asset_id=asset_id,
+               maintenance_id=maintenance_id, previous_status=previous, status=request.status)
+        return deepcopy(record)
+
+
+def get_maintenance_history(asset_id: str) -> list[dict]:
+    with db_json.DB_LOCK:
+        _require_asset(asset_id)
+        items = [deepcopy(r) for r in db_json.DB["maintenance_records"].values() if r["asset_id"] == asset_id]
+    return sorted(items, key=lambda r: (r["start_date"], r["created_at"]))
