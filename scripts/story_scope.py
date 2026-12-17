@@ -79,7 +79,11 @@ ROOTS = {
         "models/asset_lifecycle_schema.py": "AssetUpdateRequest.check_fields",
     },
     8: {
-        LIFE: "create_licence list_licences get_licence evaluate_compliance run_compliance_check get_assessment"
+        LIFE: "create_licence list_licences get_licence evaluate_compliance run_compliance_check get_assessment",
+        MENU: ("AssetManagerMenu.licence_menu AssetManagerMenu.add_licence AssetManagerMenu.list_licences "
+               "AssetManagerMenu.compliance_check AssetManagerMenu.view_assessment"),
+        "models/asset_lifecycle_schema.py": "LicenceCreateRequest.strip_key",
+        DB: "load_db",
     },
     9: {
         MENU: ("AssetManagerMenu.maintenance_menu AssetManagerMenu.add_maintenance "
@@ -94,7 +98,6 @@ ROOTS = {
     },
 }
 FUTURE = {
-    8: "licenc licens compliance",
     10: "change_lifecycle status_history change_status",
 }
 
