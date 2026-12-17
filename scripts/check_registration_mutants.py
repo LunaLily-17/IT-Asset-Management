@@ -47,6 +47,10 @@ SERVICE_CASES = [
 
 
 def main():
+    run_mutations(MODULE, "models/asset_request.py", CASES, SERVICE_CASES)
+
+
+def run_mutations(module, first_file, cases, service_cases):
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         for package in (
@@ -61,13 +65,13 @@ def main():
                 destination = work / source.relative_to(ROOT)
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(source, destination)
-        target = work / "models/asset_request.py"
+        target = work / first_file
         original = target.read_text()
         rows = []
         for number, (operator, before, after) in enumerate(
-            [("baseline", "", "")] + CASES + SERVICE_CASES
+            [("baseline", "", "")] + cases + service_cases
         ):
-            if number == len(CASES) + 1:
+            if number == len(cases) + 1:
                 target.write_text(original)
                 target = work / "services/asset_service.py"
                 original = target.read_text()
@@ -75,7 +79,7 @@ def main():
                 raise ValueError(f"Expected one occurrence of {before}")
             target.write_text(original.replace(before, after, 1))
             run = subprocess.run(
-                [sys.executable, "-B", "-m", "unittest", MODULE],
+                [sys.executable, "-B", "-m", "unittest", module],
                 cwd=work,
                 env={"ITAM_DATA_DIR": str(work / "data")},
                 capture_output=True,

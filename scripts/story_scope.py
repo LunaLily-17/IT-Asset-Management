@@ -7,6 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TITLES = {
     2: "Registration",
+    4: "Search",
 }
 TECHNIQUES = dict(
     zip(
@@ -37,6 +38,10 @@ ROOTS = {
         DB: "load_db save_db",
         REQUEST: "HardwareRegistrationRequest.validate_hardware",
         SCHEMA: "BaseAsset.to_dict HardwareAsset.to_dict utc_now",
+    },
+    4: {
+        MENU: "AssetManagerMenu.list_assets AssetManagerMenu.search_assets AssetManagerMenu.view_asset",
+        ROUTES: "get_assets get_asset_by_id",
     },
 }
 FUTURE = {

@@ -45,13 +45,14 @@ def create_asset(request: Annotated[AssetRegistrationRequest, Body()]):
     response_model=list[InventoryAssetResponse],
     summary="Search and filter existing IT assets (read-only)",
     description=(
-        "Filters combine with AND. category is an exact match; status is a "
+        "Filters combine with AND. asset_id and category are case-sensitive exact matches; status is a "
         "case-insensitive exact match; location, manufacturer, model and search "
         "are case-insensitive substring matches. manufacturer/model only apply "
         "to hardware. Search scans asset ID, identifiers and non-secret "
         "descriptive fields. Results are sorted by asset_id, then paginated "
-        "using offset and limit. X-Total-Count reports matches before pagination. "
-        "No registration data is modified."
+        "using offset (default 0) and limit (1–100, default 50). X-Total-Count reports matches before pagination. "
+        "X-Limit and X-Offset echo the requested page. Installation IDs are "
+        "searchable but omitted from responses. No registration data is modified."
     ),
 )
 def get_assets(
@@ -64,9 +65,10 @@ def get_assets(
     search: Annotated[str | None, Query(min_length=1)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
+    asset_id: Annotated[str | None, Query(min_length=1)] = None,
 ):
     records, total = search_assets(
-        category=category, status=status, location=location,
+        asset_id=asset_id, category=category, status=status, location=location,
         manufacturer=manufacturer, model=model, search=search,
         limit=limit, offset=offset,
     )
@@ -80,6 +82,7 @@ def get_assets(
     "/{asset_id}",
     response_model=InventoryAssetResponse,
     summary="Get permitted details for an existing asset",
+    description="Exact, case-sensitive asset ID. Returns only inventory response fields.",
     responses={404: {"description": "Asset not found"}},
 )
 def get_asset_by_id(asset_id: str):

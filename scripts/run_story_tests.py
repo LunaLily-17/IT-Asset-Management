@@ -15,7 +15,7 @@ import coverage
 
 from story_scope import RESEARCH, ROOT, STORIES, modules
 
-MUTANTS = {2: "scripts/check_registration_mutants.py"}
+MUTANTS = {2: "scripts/check_registration_mutants.py", 4: "scripts/check_search_mutants.py"}
 
 
 class Evidence(unittest.TextTestResult):
@@ -120,6 +120,8 @@ class Evidence(unittest.TextTestResult):
                 "module",
                 "register_asset and helpers (see trace calls)",
             )
+        if key.startswith("US03-"):
+            target,cls,function=method.target
         if hasattr(test, "trace"):
             self.traces[key] = test.trace
         story_number = int(Path(path).stem.split("_")[1][2:])
@@ -134,7 +136,7 @@ class Evidence(unittest.TextTestResult):
                     if path.split("/")[3] in RESEARCH
                     else (
                         "unittest + TSLGenerator"
-                        if key.startswith("US01-CP")
+                        if key.startswith(("US01-CP","US03-CP"))
                         else "unittest"
                     )
                 ),
@@ -336,8 +338,8 @@ def main():
         selected.append((tech, ".".join(path.with_suffix("").parts)))
     if not selected:
         parser.error("No matching test package")
-    # Keep historical unittest trace exports for the original suite.
-    use_legacy = args.story == 2 and len({tech for tech, _ in selected}) == len(selected)
+    # Keep historical unittest trace exports for the two original suites.
+    use_legacy = args.story in (2, 4) and len({tech for tech, _ in selected}) == len(selected)
     if args.focused or not use_legacy:
         from focused_runner import dispatch
         failed = dispatch(args.story, out, selected)

@@ -1,0 +1,95 @@
+
+Test Case 1  		<single>
+   Inventory :  Empty
+
+
+Test Case 2  		<error>
+   Category :  Invalid
+
+
+Test Case 3  		<error>
+   Page :  Invalid
+
+
+Test Case 4  		(Key = 2.1.1.1.)
+   Inventory  :  Mixed
+   Category   :  Any
+   Location   :  Omitted
+   Page       :  First
+
+
+Test Case 5  		(Key = 2.1.1.2.)
+   Inventory  :  Mixed
+   Category   :  Any
+   Location   :  Omitted
+   Page       :  Second
+
+
+Test Case 6  		(Key = 2.1.2.1.)
+   Inventory  :  Mixed
+   Category   :  Any
+   Location   :  North
+   Page       :  First
+
+
+Test Case 7  		(Key = 2.1.2.2.)
+   Inventory  :  Mixed
+   Category   :  Any
+   Location   :  North
+   Page       :  Second
+
+
+Test Case 8  		(Key = 2.2.1.1.)
+   Inventory  :  Mixed
+   Category   :  Hardware
+   Location   :  Omitted
+   Page       :  First
+
+
+Test Case 9  		(Key = 2.2.1.2.)
+   Inventory  :  Mixed
+   Category   :  Hardware
+   Location   :  Omitted
+   Page       :  Second
+
+
+Test Case 10 		(Key = 2.2.2.1.)
+   Inventory  :  Mixed
+   Category   :  Hardware
+   Location   :  North
+   Page       :  First
+
+
+Test Case 11 		(Key = 2.2.2.2.)
+   Inventory  :  Mixed
+   Category   :  Hardware
+   Location   :  North
+   Page       :  Second
+
+
+Test Case 12 		(Key = 2.3.1.1.)
+   Inventory  :  Mixed
+   Category   :  Software
+   Location   :  Omitted
+   Page       :  First
+
+
+Test Case 13 		(Key = 2.3.1.2.)
+   Inventory  :  Mixed
+   Category   :  Software
+   Location   :  Omitted
+   Page       :  Second
+
+
+Test Case 14 		(Key = 2.3.2.1.)
+   Inventory  :  Mixed
+   Category   :  Software
+   Location   :  North
+   Page       :  First
+
+
+Test Case 15 		(Key = 2.3.2.2.)
+   Inventory  :  Mixed
+   Category   :  Software
+   Location   :  North
+   Page       :  Second
