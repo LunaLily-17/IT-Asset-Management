@@ -81,6 +81,7 @@ class AssetManagerMenu:
             ("Asset assignments", self.assignment_menu),
             ("Retire or dispose of an asset", self.retire),
             ("Retirement and disposal history", self.disposal_records),
+            ("Update asset details", self.update_asset),
         ], top_level=True)
 
     def assignment_menu(self):
@@ -218,3 +219,34 @@ class AssetManagerMenu:
         table(lifecycle.get_disposal_records(pick_asset()),
               [("retirement_id", "Record"), ("action", "Action"), ("effective_date", "Effective"),
                ("reason", "Reason"), ("approval_reference", "Approval"), ("disposal_method", "Method")])
+
+    @staticmethod
+    def _ask_new_text(asset, fields, changes):
+        for key, label in fields:
+            value = ask(f"{label} (now: {asset.get(key) or '-'})", required=False)
+            if value:
+                changes[key] = value
+
+    def update_asset(self):
+        """Prompt for partial edits, keeping current values on Enter."""
+        asset_id = pick_asset()
+        asset = asset_service.get_asset(asset_id)
+        out("Type a new value, or press Enter to keep the current one.")
+        changes = {}
+        self._ask_new_text(asset, [("title", "Title"), ("location", "Location"), ("supplier", "Supplier")], changes)
+        purchase = ask_date(f"Purchase date (now: {asset.get('purchase_date') or '-'})", required=False)
+        if purchase:
+            changes["purchase_date"] = purchase
+        current_cost = asset.get("cost")
+        cost = ask_float(f"Cost (now: {current_cost if current_cost is not None else '-'})")
+        if cost is not None:
+            changes["cost"] = cost
+        if asset["category"] == "Hardware":
+            self._ask_new_text(asset, [("manufacturer", "Manufacturer"), ("model", "Model")], changes)
+            warranty = ask_date(f"Warranty expiry (now: {asset.get('warranty_expiry') or '-'})", required=False)
+            if warranty:
+                changes["warranty_expiry"] = warranty
+        else:
+            self._ask_new_text(asset, [("version", "Version")], changes)
+        updated = lifecycle.update_asset(asset_id, changes, self.actor_id)
+        out(f"  Saved {updated['asset_id']}.")

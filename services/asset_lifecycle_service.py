@@ -1,11 +1,10 @@
-"""Atomic asset returns, transfers, retirements and disposals."""
-"""Atomic asset returns and custody transfers."""
+"""Atomic asset updates, returns, transfers, retirements and disposals."""
 from copy import deepcopy
 from datetime import date, datetime, timezone
 from uuid import uuid4
 
 from database import db_json
-from models.asset_lifecycle_schema import AssetDisposalRequest, AssetReturnRequest, AssetTransferRequest
+from models.asset_lifecycle_schema import AssetDisposalRequest, AssetReturnRequest, AssetTransferRequest, AssetUpdateRequest
 from models.asset_schema import AssetAssignment
 from services import audit_service
 from services.asset_service import (
@@ -17,6 +16,8 @@ from services.asset_service import (
     find_assignment_asset,
 )
 
+HARDWARE_ONLY_FIELDS = {"manufacturer", "model", "warranty_expiry"}
+SOFTWARE_ONLY_FIELDS = {"version"}
 OPEN_MAINTENANCE = {"Scheduled", "In Progress"}
 GOOD_RETURN_CONDITIONS = {"Good", "Fair"}
 
@@ -241,3 +242,33 @@ def get_disposal_records(asset_id: str) -> list[dict]:
         _require_asset(asset_id)
         items = [deepcopy(r) for r in db_json.DB["asset_retirements"].values() if r["asset_id"] == asset_id]
     return sorted(items, key=lambda r: r["recorded_at"])
+
+
+def update_asset(asset_id: str, changes: dict, performed_by) -> dict:
+    """Apply validated edits and audit changed values in one transaction."""
+    changes = AssetUpdateRequest.model_validate(changes).model_dump(exclude_unset=True, mode="json")
+    with db_json.transaction() as db:
+        asset = _require_asset(asset_id)
+        if asset.get("status") == "Disposed":
+            raise WorkflowConflict("Disposed assets cannot be edited")
+
+        category = asset.get("category")
+        invalid_fields = (SOFTWARE_ONLY_FIELDS if category == "Hardware" else HARDWARE_ONLY_FIELDS) & changes.keys()
+        if invalid_fields:
+            raise ValueError(f"Fields not valid for {category} assets: {sorted(invalid_fields)}")
+
+        if category == "Hardware" and asset.get("asset_type") != "Virtual Machine":
+            for field in ("manufacturer", "model"):
+                if not changes.get(field, asset.get(field)):
+                    raise ValueError(f"Physical hardware requires {field}")
+
+        changed = {}
+        for field, value in changes.items():
+            if asset.get(field) != value:
+                changed[field] = {"old": asset.get(field), "new": value}
+                asset[field] = value
+
+        if changed:
+            asset["updated_at"] = _now().isoformat()
+            _audit(db, "ASSET_UPDATED", performed_by, asset_id=asset_id, changes=changed)
+        return deepcopy(asset)

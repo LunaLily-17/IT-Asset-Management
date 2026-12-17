@@ -74,7 +74,9 @@ ROOTS = {
     },
     7: {
         LIFE: "update_asset",
-        MENU: "AssetManagerMenu.assets_menu",
+        MENU: "AssetManagerMenu.update_asset",
+        "models/asset_lifecycle_schema.py": "AssetUpdateRequest.check_fields",
+        DB: "load_db",
         "models/asset_lifecycle_schema.py": "AssetUpdateRequest.check_fields",
     },
     8: {
