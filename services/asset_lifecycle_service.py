@@ -7,7 +7,8 @@ from uuid import uuid4
 from database import db_json
 from models.asset_lifecycle_schema import (
     AssetDisposalRequest, AssetReturnRequest, AssetTransferRequest, AssetUpdateRequest,
-    LicenceCreateRequest, LicenceResponse, MaintenanceCreateRequest, MaintenanceUpdateRequest,
+    LifecycleTransitionRequest, LicenceCreateRequest, LicenceResponse,
+    MaintenanceCreateRequest, MaintenanceUpdateRequest,
 )
 from models.asset_schema import AssetAssignment
 from services import audit_service
@@ -22,6 +23,13 @@ from services.asset_service import (
 
 HARDWARE_ONLY_FIELDS = {"manufacturer", "model", "warranty_expiry"}
 SOFTWARE_ONLY_FIELDS = {"version"}
+ALLOWED_TRANSITIONS = {
+    "Available": {"Under Maintenance"},
+    "Under Maintenance": {"Available"},
+    "Assigned": set(),
+    "Retired": set(),
+    "Disposed": set(),
+}
 OPEN_MAINTENANCE = {"Scheduled", "In Progress"}
 MAINTENANCE_FLOW = {
     "Scheduled": {"In Progress", "Completed", "Cancelled"},
@@ -66,7 +74,7 @@ def _audit(db: dict, event_type: str, performed_by, **details) -> None:
 
 
 def _set_status(db, asset, new_status, actor, reason, source, when):
-    history_id = f"HIS-{uuid4().hex[:12].upper()}"
+    history_id = _new_id("HIS", db["asset_status_history"])
     db["asset_status_history"][history_id] = {
         "history_id": history_id,
         "asset_id": asset["asset_id"],
@@ -291,13 +299,15 @@ def _start_maintenance(db, asset, actor, when):
         _set_status(db, asset, "Under Maintenance", actor, "Maintenance in progress", "maintenance", when)
 
 
-def _release_if_no_work_in_progress(db, asset, actor, when):
-    """Put the asset back to Available once no other maintenance record is still In Progress."""
-    still_open = any(
-        r["asset_id"] == asset["asset_id"] and r["status"] == "In Progress"
-        for r in db["maintenance_records"].values()
+def _has_work_in_progress(db: dict, asset_id: str) -> bool:
+    return any(
+        record["asset_id"] == asset_id and record["status"] == "In Progress"
+        for record in db["maintenance_records"].values()
     )
-    if asset.get("status") == "Under Maintenance" and not still_open:
+
+
+def _release_if_no_work_in_progress(db, asset, actor, when):
+    if asset.get("status") == "Under Maintenance" and not _has_work_in_progress(db, asset["asset_id"]):
         _set_status(db, asset, "Available", actor, "Maintenance finished", "maintenance", when)
 
 
@@ -504,3 +514,34 @@ def get_assessment(assessment_id: str) -> dict:
         if record is None:
             raise RecordNotFound("Assessment not found")
         return deepcopy(record)
+
+
+def is_transition_allowed(current: str, new: str) -> bool:
+    """Return whether a manual status change is permitted."""
+    return new in ALLOWED_TRANSITIONS.get(current, set())
+
+
+def change_lifecycle_status(asset_id: str, new_status: str, reason: str, performed_by) -> dict:
+    """Record a manual change and its audit event in the same transaction."""
+    if performed_by is None or not str(performed_by).strip():
+        raise PermissionError("Authenticated Asset Manager is required")
+    with db_json.transaction() as db:
+        asset = _require_asset(asset_id)
+        current = asset.get("status")
+        if not is_transition_allowed(current, new_status):
+            raise WorkflowConflict(f"Status change {current} -> {new_status} is not permitted")
+        request = LifecycleTransitionRequest(new_status=new_status, reason=reason)
+        if current == "Under Maintenance" and _has_work_in_progress(db, asset_id):
+            raise WorkflowConflict("Complete or cancel the in-progress maintenance first")
+        when = _now().isoformat()
+        _set_status(db, asset, new_status, performed_by, request.reason, "lifecycle", when)
+        _audit(db, "ASSET_STATUS_CHANGED", performed_by, asset_id=asset_id,
+               previous_status=current, new_status=new_status, reason=request.reason)
+        return deepcopy(asset)
+
+
+def get_status_history(asset_id: str) -> list[dict]:
+    with db_json.DB_LOCK:
+        _require_asset(asset_id)
+        items = [deepcopy(h) for h in db_json.DB["asset_status_history"].values() if h["asset_id"] == asset_id]
+    return sorted(items, key=lambda h: h["changed_at"])
