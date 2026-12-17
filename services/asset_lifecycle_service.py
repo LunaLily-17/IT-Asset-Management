@@ -1,4 +1,5 @@
 """Atomic asset updates and lifecycle operations."""
+import hashlib
 from copy import deepcopy
 from datetime import date, datetime, timezone
 from uuid import uuid4
@@ -6,7 +7,7 @@ from uuid import uuid4
 from database import db_json
 from models.asset_lifecycle_schema import (
     AssetDisposalRequest, AssetReturnRequest, AssetTransferRequest, AssetUpdateRequest,
-    MaintenanceCreateRequest, MaintenanceUpdateRequest,
+    LicenceCreateRequest, LicenceResponse, MaintenanceCreateRequest, MaintenanceUpdateRequest,
 )
 from models.asset_schema import AssetAssignment
 from services import audit_service
@@ -40,7 +41,7 @@ class AssetNotFound(AssetAssignmentNotFound):
 
 
 class RecordNotFound(LookupError):
-    """The maintenance record does not belong to this asset."""
+    """The requested lifecycle record was not found."""
 
 
 def _now() -> datetime:
@@ -369,3 +370,137 @@ def get_maintenance_history(asset_id: str) -> list[dict]:
         _require_asset(asset_id)
         items = [deepcopy(r) for r in db_json.DB["maintenance_records"].values() if r["asset_id"] == asset_id]
     return sorted(items, key=lambda r: (r["start_date"], r["created_at"]))
+
+
+def mask_licence_key(key: str | None) -> str | None:
+    """Show only the last 4 characters of a long key, e.g. ****-1234, and nothing of a short one."""
+    if not key:
+        return None
+    visible = key[-4:] if len(key) > 8 else ""
+    return "****" + (f"-{visible}" if visible else "")
+
+
+def _public_licence(record: dict) -> dict:
+    """The licence as returned to users: never include the key hash."""
+    return LicenceResponse.model_validate(record).model_dump(mode="json")
+
+
+def _new_id(prefix: str, records: dict) -> str:
+    while True:
+        candidate = f"{prefix}-{uuid4().hex[:12].upper()}"
+        if candidate not in records:
+            return candidate
+
+
+def create_licence(request: LicenceCreateRequest, performed_by) -> dict:
+    """Record a software licence. The key is stored masked plus a hash, never in full."""
+    with db_json.transaction() as db:
+        when = _now().isoformat()
+        licence_id = _new_id("LIC", db["software_licences"])
+        key = request.licence_key.get_secret_value() if request.licence_key else None
+        record = {
+            "licence_id": licence_id,
+            "vendor": request.vendor,
+            "product": request.product,
+            "licence_type": request.licence_type,
+            "entitlements": request.entitlements,
+            "licence_key_masked": mask_licence_key(key),
+            "licence_key_hash": hashlib.sha256(key.encode("utf-8")).hexdigest() if key else None,
+            "expiry_date": request.expiry_date.isoformat() if request.expiry_date else None,
+            "purchase_reference": request.purchase_reference,
+            "created_at": when,
+        }
+        db["software_licences"][licence_id] = record
+        _audit(db, "LICENCE_RECORDED", performed_by, licence_id=licence_id)
+        return _public_licence(record)
+
+
+def list_licences() -> list[dict]:
+    with db_json.DB_LOCK:
+        return sorted((_public_licence(r) for r in db_json.DB["software_licences"].values()),
+                      key=lambda r: r["licence_id"])
+
+
+def get_licence(licence_id: str) -> dict:
+    with db_json.DB_LOCK:
+        record = db_json.DB["software_licences"].get(licence_id)
+        if record is None:
+            raise RecordNotFound("Licence not found")
+        return _public_licence(record)
+
+
+def evaluate_compliance(entitlements: int | None, installations: int, expired: bool,
+                        conflicting: bool, licence_type: str = "Per Device") -> tuple[str, list[str]]:
+    """Apply conflict, site, entitlement and expiry rules in priority order."""
+    if conflicting:
+        return "Inconclusive", ["More than one licence record covers this product, "
+                                "so installations can't be attributed to one entitlement"]
+    if licence_type == "Site":
+        if expired and installations > 0:
+            return "Non-Compliant", ["Site licence has expired but the product is still installed"]
+        return "Compliant", ["Site licence covers any number of installations"]
+    if entitlements is None:
+        return "Inconclusive", ["No entitlement count is recorded for this licence"]
+    if expired and installations > 0:
+        return "Non-Compliant", ["Licence has expired but the product is still installed"]
+    if installations > entitlements:
+        return "Non-Compliant", [f"{installations} installations exceed {entitlements} entitlements"]
+    return "Compliant", [f"{installations} installations within {entitlements} entitlements"]
+
+
+def _same_product(record: dict, licence: dict) -> bool:
+    """Licences and software assets are matched on vendor and product, ignoring case."""
+    return (str(record.get("vendor", "")).casefold() == licence["vendor"].casefold()
+            and str(record.get("product", "")).casefold() == licence["product"].casefold())
+
+
+def _installations_of(db: dict, licence: dict) -> list[str]:
+    """IDs of software assets of this product still in use (retired/disposed ones don't count)."""
+    return sorted(a["asset_id"] for a in db["software_assets"].values()
+                  if _same_product(a, licence) and a.get("status") not in {"Retired", "Disposed"})
+
+
+def _has_conflicting_licences(db: dict, licence: dict) -> bool:
+    """More than one licence for the same product means we can't tell which one covers an install.
+    """
+    return sum(1 for other in db["software_licences"].values() if _same_product(other, licence)) > 1
+
+
+def run_compliance_check(licence_id: str, performed_by, today: date | None = None) -> dict:
+    """Save a snapshot of the evidence and decision for this licence."""
+    today = today or _now().date()
+    with db_json.transaction() as db:
+        licence = db["software_licences"].get(licence_id)
+        if licence is None:
+            raise RecordNotFound("Licence not found")
+
+        installs = _installations_of(db, licence)
+        conflicting = _has_conflicting_licences(db, licence)
+        expired = bool(licence.get("expiry_date")) and date.fromisoformat(licence["expiry_date"]) < today
+        outcome, rationale = evaluate_compliance(
+            licence.get("entitlements"), len(installs), expired, conflicting, licence["licence_type"]
+        )
+        assessment_id = _new_id("LCA", db["licence_assessments"])
+        assessment = {
+            "assessment_id": assessment_id,
+            "licence_id": licence_id,
+            "outcome": outcome,
+            "entitlements": licence.get("entitlements"),
+            "installations": len(installs),
+            "installation_asset_ids": installs,
+            "rationale": rationale,
+            "assessed_by": str(performed_by),
+            "assessed_at": _now().isoformat(),
+        }
+        db["licence_assessments"][assessment_id] = assessment
+        _audit(db, "LICENCE_ASSESSED", performed_by, licence_id=licence_id,
+               assessment_id=assessment_id, outcome=outcome)
+        return deepcopy(assessment)
+
+
+def get_assessment(assessment_id: str) -> dict:
+    with db_json.DB_LOCK:
+        record = db_json.DB["licence_assessments"].get(assessment_id)
+        if record is None:
+            raise RecordNotFound("Assessment not found")
+        return deepcopy(record)

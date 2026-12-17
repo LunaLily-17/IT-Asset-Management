@@ -2,11 +2,12 @@
 from datetime import date
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints, field_validator, model_validator
 
 NonBlank = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 DisposalMethod = Literal["Recycled", "Sold", "Destroyed", "Donated", "Returned to Vendor"]
+LicenceType = Literal["Per Device", "Per User", "Site", "Subscription"]
 MaintenanceType = Literal["Preventive", "Repair", "Upgrade", "Inspection"]
 MaintenanceStatus = Literal["Scheduled", "In Progress", "Completed", "Cancelled"]
 ReturnCondition = Literal["Good", "Fair", "Poor", "Damaged"]
@@ -103,3 +104,44 @@ class MaintenanceUpdateRequest(_Strict):
     status: Literal["In Progress", "Completed", "Cancelled"]
     completion_date: date | None = None
     notes: str | None = Field(default=None, max_length=1000)
+
+
+class LicenceCreateRequest(_Strict):
+    model_config = ConfigDict(hide_input_in_errors=True)
+
+    vendor: NonBlank = Field(max_length=150)
+    product: NonBlank = Field(max_length=150)
+    licence_type: LicenceType
+    entitlements: int | None = Field(default=None, ge=0)
+    licence_key: SecretStr | None = Field(default=None, min_length=1, max_length=200, repr=False)
+    expiry_date: date | None = None
+    purchase_reference: NonBlank | None = None
+
+    @field_validator("licence_key", mode="before")
+    @classmethod
+    def strip_key(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
+class LicenceResponse(BaseModel):
+    licence_id: str
+    vendor: str
+    product: str
+    licence_type: str
+    entitlements: int | None = None
+    licence_key_masked: str | None = None
+    expiry_date: date | None = None
+    purchase_reference: str | None = None
+    created_at: str
+
+
+class ComplianceAssessmentResponse(BaseModel):
+    assessment_id: str
+    licence_id: str
+    outcome: Literal["Compliant", "Non-Compliant", "Inconclusive"]
+    entitlements: int | None
+    installations: int
+    installation_asset_ids: list[str]
+    rationale: list[str]
+    assessed_by: str | None = None
+    assessed_at: str

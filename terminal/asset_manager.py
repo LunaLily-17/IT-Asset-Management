@@ -5,7 +5,7 @@ from pydantic import TypeAdapter
 
 from database import db_json
 from models.asset_lifecycle_schema import (
-    MaintenanceCreateRequest, MaintenanceStatus, MaintenanceType, MaintenanceUpdateRequest,
+    LicenceCreateRequest, LicenceType, MaintenanceCreateRequest, MaintenanceStatus, MaintenanceType, MaintenanceUpdateRequest,
     AssetDisposalRequest, AssetReturnRequest, AssetTransferRequest, DisposalMethod, ReturnCondition,
 )
 from models.asset_search import InventoryAssetResponse
@@ -15,7 +15,10 @@ from models.asset_request import (
 from services import asset_lifecycle_service as lifecycle
 from services import asset_service
 
-from .ui import ask, ask_choice, ask_date, ask_float, ask_int, ask_list, ask_yes_no, details, out, run_menu, table
+from .ui import (
+    CANCEL_WORDS, Back, ask, ask_choice, ask_date, ask_float, ask_int, ask_list, ask_yes_no,
+    details, out, raw, run_menu, table,
+)
 
 
 ASSET_COLUMNS = [
@@ -84,6 +87,7 @@ class AssetManagerMenu:
             ("Retirement and disposal history", self.disposal_records),
             ("Update asset details", self.update_asset),
             ("Maintenance and repairs", self.maintenance_menu),
+            ("Software licences", self.licence_menu),
         ], top_level=True)
 
     def assignment_menu(self):
@@ -296,3 +300,54 @@ class AssetManagerMenu:
 
     def maintenance_history(self):
         table(lifecycle.get_maintenance_history(pick_asset()), self._history_columns())
+
+    def licence_menu(self):
+        run_menu("Software licences", [
+            ("Record a software licence", self.add_licence),
+            ("List licences", self.list_licences),
+            ("Run a compliance check", self.compliance_check),
+            ("View a compliance assessment", self.view_assessment),
+        ])
+
+    @staticmethod
+    def _ask_licence_key():
+        key = raw("Licence key (optional): ", secret=True).strip()
+        if key.lower() in CANCEL_WORDS:
+            raise Back()
+        return key or None
+
+    def add_licence(self):
+        licence_type = ask_choice("Licence type", list(get_args(LicenceType)))
+        request = LicenceCreateRequest(
+            vendor=ask("Vendor"), product=ask("Product"), licence_type=licence_type,
+            entitlements=ask_int("Number of entitlements", required=licence_type != "Site", minimum=0),
+            licence_key=self._ask_licence_key(),
+            expiry_date=ask_date("Expiry date", required=False),
+            purchase_reference=ask("Purchase reference", required=False))
+        licence = lifecycle.create_licence(request, self.actor_id)
+        out(f"  Licence {licence['licence_id']} recorded for {licence['vendor']} {licence['product']}.")
+
+    def _licence_columns(self):
+        return [("licence_id", "Licence"), ("vendor", "Vendor"), ("product", "Product"),
+                ("licence_type", "Type"), ("entitlements", "Seats"), ("expiry_date", "Expires"),
+                ("licence_key_masked", "Key")]
+
+    def list_licences(self):
+        table(lifecycle.list_licences(), self._licence_columns())
+
+    def compliance_check(self):
+        """Run a licence compliance check and show the outcome with its reasons."""
+        licences = lifecycle.list_licences()
+        table(licences, self._licence_columns(), numbered=True)
+        if not licences:
+            return
+        row = ask_int("Licence number", minimum=1)
+        if row > len(licences):
+            raise ValueError(f"Choose a number from 1 to {len(licences)}.")
+        result = lifecycle.run_compliance_check(licences[row - 1]["licence_id"], self.actor_id)
+        details(result, [("assessment_id", "Assessment"), ("outcome", "Outcome"),
+                         ("entitlements", "Entitlements"), ("installations", "Installations"),
+                         ("installation_asset_ids", "Installed on"), ("rationale", "Why")])
+
+    def view_assessment(self):
+        details(lifecycle.get_assessment(ask("Assessment ID (e.g. LCA-...)")))
