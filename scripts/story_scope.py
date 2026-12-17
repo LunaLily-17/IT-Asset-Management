@@ -48,7 +48,9 @@ ROOTS = {
     },
     3: {
         LIFE: "retire_or_dispose get_disposal_records",
-        MENU: "AssetManagerMenu.lifecycle_menu",
+        MENU: "AssetManagerMenu.retire AssetManagerMenu.disposal_records",
+        "models/asset_lifecycle_schema.py": "AssetDisposalRequest.check_policy",
+        DB: "load_db",
     },
     4: {
         MENU: "AssetManagerMenu.list_assets AssetManagerMenu.search_assets AssetManagerMenu.view_asset",
@@ -87,7 +89,6 @@ ROOTS = {
     },
 }
 FUTURE = {
-    3: "retire dispos",
     7: "update_asset asset_update",
     8: "licenc licens compliance",
     9: "maintenance repair",
