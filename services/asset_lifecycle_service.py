@@ -1,4 +1,5 @@
 """Atomic asset returns, transfers, retirements and disposals."""
+"""Atomic asset returns and custody transfers."""
 from copy import deepcopy
 from datetime import date, datetime, timezone
 from uuid import uuid4
@@ -22,6 +23,9 @@ GOOD_RETURN_CONDITIONS = {"Good", "Fair"}
 
 class WorkflowConflict(AssetAssignmentConflict):
     """The asset cannot enter the requested state."""
+
+
+GOOD_RETURN_CONDITIONS = {"Good", "Fair"}
 
 
 class AssetNotFound(AssetAssignmentNotFound):
@@ -49,17 +53,18 @@ def _audit(db: dict, event_type: str, performed_by, **details) -> None:
     db["audit_logs"][entry["audit_id"]] = entry
 
 
-def _set_status(db, asset, new_status, actor, reason, source, when):
+def _record_return_status(db, asset, new_status, actor, condition, when):
     history_id = f"HIS-{uuid4().hex[:12].upper()}"
     db["asset_status_history"][history_id] = {
         "history_id": history_id,
         "asset_id": asset["asset_id"],
         "previous_status": asset.get("status"),
         "new_status": new_status,
-        "reason": reason,
+        "source": source,
+        "reason": f"Returned in {condition} condition",
         "changed_by": str(actor) if actor is not None else None,
         "changed_at": when,
-        "source": source,
+        "source": "return",
     }
     asset["status"] = new_status
     asset["updated_at"] = when
@@ -109,6 +114,7 @@ def record_return(asset_id: str, return_date: date | None, condition: str, notes
                           condition=condition, notes=notes, actor=performed_by, when=when)
         new_status = status_after_return(condition)
         _set_status(db, asset, new_status, performed_by, f"Returned in {condition} condition", "return", when)
+        _record_return_status(db, asset, new_status, performed_by, condition, when)
         _audit(db, "ASSET_RETURNED", performed_by, asset_id=asset_id,
                assignment_id=assignment["assignment_id"], employee_id=assignment["employee_id"],
                condition=condition)
