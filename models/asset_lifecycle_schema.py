@@ -53,3 +53,25 @@ class AssetDisposalRequest(_Strict):
             if not self.evidence_references:
                 raise ValueError("Disposal needs at least one evidence reference")
         return self
+
+
+class AssetUpdateRequest(_Strict):
+    """Validate a partial edit of descriptive asset fields."""
+    title: NonBlank | None = Field(default=None, max_length=150)
+    location: NonBlank | None = Field(default=None, max_length=150)
+    purchase_date: date | None = None
+    supplier: NonBlank | None = None
+    cost: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    manufacturer: NonBlank | None = None
+    model: NonBlank | None = None
+    warranty_expiry: date | None = None
+    version: NonBlank | None = None
+
+    @model_validator(mode="after")
+    def check_fields(self):
+        if not self.model_fields_set:
+            raise ValueError("Provide at least one field to update")
+        for required in ("title", "location", "version"):
+            if required in self.model_fields_set and getattr(self, required) is None:
+                raise ValueError(f"{required} cannot be cleared")
+        return self
