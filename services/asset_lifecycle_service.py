@@ -232,7 +232,7 @@ def retire_or_dispose(asset_id: str, request: AssetDisposalRequest, performed_by
                                _has_open_maintenance(db, asset_id))
         when = _now().isoformat()
         new_status = "Retired" if request.action == "Retire" else "Disposed"
-        record_id = f"RET-{uuid4().hex[:12].upper()}"
+        record_id = _new_id("RET", db["asset_retirements"])
         record = {
             "retirement_id": record_id,
             "asset_id": asset_id,
@@ -263,6 +263,8 @@ def get_disposal_records(asset_id: str) -> list[dict]:
 
 def update_asset(asset_id: str, changes: dict, performed_by) -> dict:
     """Apply validated edits and audit changed values in one transaction."""
+    if performed_by is None or not str(performed_by).strip():
+        raise PermissionError("Authenticated Asset Manager is required")
     changes = AssetUpdateRequest.model_validate(changes).model_dump(exclude_unset=True, mode="json")
     with db_json.transaction() as db:
         asset = _require_asset(asset_id)
@@ -308,6 +310,10 @@ def _has_work_in_progress(db: dict, asset_id: str) -> bool:
 
 def _release_if_no_work_in_progress(db, asset, actor, when):
     if asset.get("status") == "Under Maintenance" and not _has_work_in_progress(db, asset["asset_id"]):
+        latest = next((entry for entry in reversed(db["asset_status_history"].values())
+                       if entry["asset_id"] == asset["asset_id"]), None)
+        if latest and latest["source"] == "lifecycle":
+            return
         _set_status(db, asset, "Available", actor, "Maintenance finished", "maintenance", when)
 
 
@@ -487,9 +493,23 @@ def run_compliance_check(licence_id: str, performed_by, today: date | None = Non
         installs = _installations_of(db, licence)
         conflicting = _has_conflicting_licences(db, licence)
         expired = bool(licence.get("expiry_date")) and date.fromisoformat(licence["expiry_date"]) < today
-        outcome, rationale = evaluate_compliance(
-            licence.get("entitlements"), len(installs), expired, conflicting, licence["licence_type"]
-        )
+        seats = licence.get("entitlements")
+        if licence["licence_type"] == "Per User" and not conflicting and seats is not None and not expired:
+            users = set()
+            for asset_id in installs:
+                assignment = find_active_assignment(asset_id)
+                if not assignment or not assignment.get("employee_id"):
+                    outcome = "Inconclusive"
+                    rationale = ["An installation has no assigned employee"]
+                    break
+                users.add(assignment["employee_id"])
+            else:
+                outcome = "Non-Compliant" if len(users) > seats else "Compliant"
+                rationale = [f"{len(users)} distinct users for {seats} entitlements"]
+        else:
+            outcome, rationale = evaluate_compliance(
+                seats, len(installs), expired, conflicting, licence["licence_type"]
+            )
         assessment_id = _new_id("LCA", db["licence_assessments"])
         assessment = {
             "assessment_id": assessment_id,
