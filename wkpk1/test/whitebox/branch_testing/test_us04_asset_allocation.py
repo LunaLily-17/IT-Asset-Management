@@ -1,9 +1,11 @@
-
+"""Assignment service, persistence and terminal branches."""
 from copy import deepcopy
 from unittest.mock import patch
 
+
 import pytest
 
+from wkpk1.test.custody import ACTOR, assign, check_holder, inventory, unchanged
 from database import db_json
 from models.asset_request import AssetAssignmentRequest
 from services import asset_service
@@ -143,3 +145,125 @@ def test_us04_atomic_replace_failure_preserves_disk_and_memory(service_data):
             asset_service.assign_asset("HW-001", AssetAssignmentRequest(employee_id="EMP-001"), "2")
     assert db_json.DB == before
     assert db_json.DB_FILE_PATH.read_bytes() == disk
+
+
+def test_lookup_and_eligibility_exits(inventory):
+    key = inventory["Software"]
+    for candidate in ("absent", key):
+        with unchanged(asset_service.AssetAssignmentNotFound):
+            asset_service.get_current_asset_assignment(candidate)
+    for candidate, employee, error in [
+        ("missing", "E1", asset_service.AssetAssignmentNotFound),
+        (key, "missing", asset_service.EmployeeNotFound),
+        (key, "E3", asset_service.EmployeeNotEligible),
+    ]:
+        with unchanged(error):
+            assign(candidate, employee)
+    assign(key)
+    check_holder(key, "E1", "ASSET_ASSIGNED")
+
+
+def test_manager_api_decisions(inventory):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from routes.asset import router
+
+    app = FastAPI()
+    app.include_router(router)
+    key = inventory["Hardware"]
+    url = f"/assets/{key}/assign"
+    with TestClient(app) as client:
+        for user, expected in [
+            (None, 401),
+            ({"role": "Employee"}, 403),
+            ({"role": "Asset Manager"}, 401),
+        ]:
+            client.app_state["user"] = user
+            assert client.get(url + "ment").status_code == expected
+        client.app_state["user"] = {"role": "Asset Manager", "user_id": ACTOR}
+        assert client.get(url + "ment").status_code == 404
+        for employee, expected in [("missing", 404), ("E3", 409), ("E1", 201), ("E2", 409)]:
+            response = client.post(url, json={"employee_id": employee})
+            assert response.status_code == expected
+        assert client.get(url + "ment").json()["employee_id"] == "E1"
+    check_holder(key, "E1", "ASSET_ASSIGNED")
+
+
+def test_terminal_selection_and_cancel(inventory, monkeypatch, capsys):
+    from terminal.asset_manager import AssetManagerMenu
+    from terminal.ui import Logout
+
+    key = inventory["Software"]
+    answers = [
+        "6",
+        "bad",
+        "1",
+        "b",
+        "1",
+        "missing",
+        key.lower(),
+        "",
+        "e1",
+        "invalid",
+        "2024-02-29",
+        "",
+        "",
+        "desk",
+        "2",
+        "2",
+        "0",
+        "0",
+    ]
+    monkeypatch.setattr("builtins.input", lambda prompt: answers.pop(0))
+    with pytest.raises(Logout):
+        AssetManagerMenu({"user_id": ACTOR, "full_name": "Manager"}, None).run()
+    output = capsys.readouterr().out
+    assert "Cancelled" in output and "Use the format" in output
+    assert "Assignment date" in output and "desk" in output
+    check_holder(key, "E1", "ASSET_ASSIGNED")
+
+
+def test_first_use_and_repeat_seed(tmp_path, monkeypatch, inventory):
+    from database.seed import seed
+    from wkpk1.test.custody import menu_session
+
+    monkeypatch.setenv("ITAM_DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(db_json, "DB_FILE_PATH", tmp_path / "fresh.json")
+    seed("Example-Only-904!")
+    db_json.DB["employees"]["E001"]["status"] = "Inactive"
+    db_json.save_db()
+    seed("Example-Only-904!")
+    assert db_json.load_db()["employees"]["E001"]["status"] == "Inactive"
+    assert "no assets" in menu_session(["1"])
+
+
+def test_eof_aborts_partial_assignment(inventory):
+    from wkpk1.test.custody import menu_session
+
+    before = db_json.DB_FILE_PATH.read_bytes()
+    text = menu_session(["1", "1", "E1"], interactive=True, eof=True)
+    assert "Assignment date" in text
+    assert db_json.DB_FILE_PATH.read_bytes() == before
+    assert not db_json.DB["asset_assignments"]
+
+
+def test_invalid_date_and_empty_directory_branches(inventory):
+    from wkpk1.test.custody import menu_session
+
+    key = inventory["Hardware"]
+    text = menu_session(["1", "1", "E1", "2024-03-02", "2024-03-01", "", "", "2", key])
+    assert "Due date cannot be before" in text and "No active assignment" in text
+    db_json.DB["employees"].clear()
+    db_json.save_db()
+    assert "no employees" in menu_session(["1", "1"])
+    assert not db_json.load_db()["asset_assignments"]
+
+
+def test_blank_date_with_and_without_prompt_default(monkeypatch):
+    """Shared date prompt contract. Allocation itself supplies no default."""
+    from datetime import date
+    from terminal.ui import ask_date
+
+    monkeypatch.setattr("builtins.input", lambda prompt: "")
+    assert ask_date("Assignment date", required=False) is None
+    assert ask_date("Assignment date", default="2024-02-29") == date(2024, 2, 29)

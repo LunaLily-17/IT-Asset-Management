@@ -20,3 +20,13 @@ class SymbolicLimits(Update):
                     self.assertEqual((result["title"], result["cost"]), (edits["title"], edits["cost"]))
                 else:
                     self.reject(self.hw, edits)
+
+
+import unittest
+
+
+class GuardTree(unittest.TestCase):
+    def test_observed_guard_tree(self):
+        from wkpk1.test.whitebox.paths import explore
+
+        explore(self, 7, "symbolic_execution")

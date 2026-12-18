@@ -123,3 +123,14 @@ class Guards(Maintenance):
         lines = [" ".join(line.split()) for line in output.getvalue().splitlines()]
         self.assertIn("yes Fan checked, Part ordered", lines)
         self.assertIn("no Repair complete", lines)
+
+
+    def test_status_id_retries_after_collision(self):
+        from uuid import UUID
+        db_json.DB["asset_status_history"]["HIS-000000000000"] = {"asset_id":"other"}
+        with patch.object(life,"uuid4",side_effect=[UUID(int=1),UUID(int=2),UUID(int=1<<80)]):
+            self.add("In Progress")
+        rows = db_json.load_db()["asset_status_history"]
+        self.assertEqual(len(rows),2)
+        self.assertEqual(rows["HIS-000000000000"]["asset_id"],"other")
+        self.assertEqual(rows["HIS-000000000001"]["new_status"],"Under Maintenance")

@@ -21,3 +21,13 @@ class SymbolicPairs(TestCase):
                 solver.add(Or(source != i, target != j))
                 count += 1
             self.assertEqual(count, total)
+
+
+import unittest
+
+
+class GuardTree(unittest.TestCase):
+    def test_observed_guard_tree(self):
+        from wkpk1.test.whitebox.paths import explore
+
+        explore(self, 10, "symbolic_execution")

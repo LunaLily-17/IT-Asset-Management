@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RUN = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
 
 
-def generate(module, mode, metric, story=2):
+def generate(module, mode, metric, story=2, seed=0, test_timeout=None):
     out = (
         ROOT / f".story-results/issue-{story}" / ("generation-" + RUN) / mode / module / metric
     )
@@ -50,7 +50,7 @@ def generate(module, mode, metric, story=2):
             "--assertion-generation",
             mode,
             "--seed",
-            "0",
+            str(seed),
             "--coverage-metrics",
             metric,
             "--create-coverage-report",
@@ -68,6 +68,8 @@ def generate(module, mode, metric, story=2):
             "12",
             "-v",
         ]
+        if test_timeout is not None:
+            cmd.extend(["--maximum-test-execution-timeout", str(test_timeout)])
         with (out / "generation.log").open("w") as log:
             print(version("pynguin"), file=log)
             print(cmd, file=log, flush=True)
@@ -91,11 +93,12 @@ def generate(module, mode, metric, story=2):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--story", type=int, choices=[2,4], default=2)
+    parser.add_argument("--story", type=int, choices=[2, 3, 4, 7, 8, 9, 10], default=2)
+    parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("modules", nargs="*")
     args = parser.parse_args()
     codes = [
-        generate(module, mode, metric, args.story)
+        generate(module, mode, metric, args.story, args.seed)
         for module in args.modules or ["services.asset_service"]
         for mode in ("NONE", "MUTATION_ANALYSIS")
         for metric in ("BRANCH", "LINE")

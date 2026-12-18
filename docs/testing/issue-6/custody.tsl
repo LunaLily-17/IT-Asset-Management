@@ -1,0 +1,83 @@
+
+Test Case 1  		(Key = 1.1.1.1.)
+   Action     :  Transfer
+   Recipient  :  Active
+   Condition  :  Good
+   Date       :  Handover
+
+
+Test Case 2  		(Key = 1.1.1.2.)
+   Action     :  Transfer
+   Recipient  :  Active
+   Condition  :  Good
+   Date       :  Later
+
+
+Test Case 3  		(Key = 1.2.1.1.)
+   Action     :  Transfer
+   Recipient  :  Same
+   Condition  :  Good
+   Date       :  Handover
+
+
+Test Case 4  		(Key = 1.2.1.2.)
+   Action     :  Transfer
+   Recipient  :  Same
+   Condition  :  Good
+   Date       :  Later
+
+
+Test Case 5  		(Key = 1.3.1.1.)
+   Action     :  Transfer
+   Recipient  :  Inactive
+   Condition  :  Good
+   Date       :  Handover
+
+
+Test Case 6  		(Key = 1.3.1.2.)
+   Action     :  Transfer
+   Recipient  :  Inactive
+   Condition  :  Good
+   Date       :  Later
+
+
+Test Case 7  		(Key = 1.4.1.1.)
+   Action     :  Transfer
+   Recipient  :  Unknown
+   Condition  :  Good
+   Date       :  Handover
+
+
+Test Case 8  		(Key = 1.4.1.2.)
+   Action     :  Transfer
+   Recipient  :  Unknown
+   Condition  :  Good
+   Date       :  Later
+
+
+Test Case 9  		(Key = 2.5.1.1.)
+   Action     :  Return
+   Recipient  :  None
+   Condition  :  Good
+   Date       :  Handover
+
+
+Test Case 10 		(Key = 2.5.1.2.)
+   Action     :  Return
+   Recipient  :  None
+   Condition  :  Good
+   Date       :  Later
+
+
+Test Case 11 		(Key = 2.5.2.1.)
+   Action     :  Return
+   Recipient  :  None
+   Condition  :  Poor
+   Date       :  Handover
+
+
+Test Case 12 		(Key = 2.5.2.2.)
+   Action     :  Return
+   Recipient  :  None
+   Condition  :  Poor
+   Date       :  Later

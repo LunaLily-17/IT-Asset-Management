@@ -64,3 +64,36 @@ class Records(Licences):
                          [("LICENCE_RECORDED", "42"), ("LICENCE_ASSESSED", "43"), ("LICENCE_ASSESSED", "43")])
         self.assertEqual(events[-1]["assessment_id"], after["assessment_id"])
         self.assertEqual(events[-1]["outcome"], "Non-Compliant")
+
+
+from models.asset_request import AssetAssignmentRequest
+from wkpk1.test.licence import service
+
+
+class Attribution(Licences):
+    def test_two_installs_one_employee(self):
+        self.check_seats("Per User", ["E1", "E1"], "Compliant")
+
+    def test_two_installs_two_employees(self):
+        self.check_seats("Per User", ["E1", "E2"], "Non-Compliant")
+
+    def test_unattributed_installation(self):
+        self.check_seats("Per User", [None], "Inconclusive")
+
+    def test_devices_do_not_share_a_user_entitlement(self):
+        self.check_seats("Per Device", ["E1", "E1"], "Non-Compliant")
+
+    def check_seats(self, kind, users, expected):
+        licence = self.add(licence_type=kind, entitlements=1)
+        installed = []
+        for employee in users:
+            key = self.install()
+            installed.append(key)
+            if employee:
+                db_json.DB["employees"][employee] = {"status":"Active"}
+                service.assign_asset(key, AssetAssignmentRequest(employee_id=employee), "42")
+        result = self.assess(licence)
+        snapshot = db_json.load_db()["licence_assessments"][result["assessment_id"]]
+        self.assertEqual(snapshot, result)
+        self.assertEqual(snapshot["installation_asset_ids"], sorted(installed))
+        self.assertEqual(snapshot["outcome"], expected)

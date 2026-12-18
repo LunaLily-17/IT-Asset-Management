@@ -38,3 +38,13 @@ class ConcolicLimits(TestCase):
                 solver.pop()
                 solver.add(predicate == taken)
         self.assertEqual(seen, {(False, False), (False, True), (True, True), (True, False, False)})
+
+
+import unittest
+
+
+class GuardTree(unittest.TestCase):
+    def test_observed_guard_tree(self):
+        from wkpk1.test.whitebox.paths import explore
+
+        explore(self, 8, "concolic_testing")

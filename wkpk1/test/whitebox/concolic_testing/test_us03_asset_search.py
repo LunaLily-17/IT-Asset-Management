@@ -10,3 +10,13 @@ class SearchPaths(Discovery):
     @case("CO-002",DETAIL,"bounded ID, category and pagination, concolic_testing","five lookup, three listing and four page paths")
     def test_inventory_paths(self):
         inventory_paths(self,concolic=True)
+
+
+import unittest
+
+
+class GuardTree(unittest.TestCase):
+    def test_observed_guard_tree(self):
+        from wkpk1.test.whitebox.paths import explore
+
+        explore(self, 4, "concolic_testing")

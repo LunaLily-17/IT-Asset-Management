@@ -20,3 +20,35 @@ class MaintenancePartitions(Lifecycle):
         self.reject(life.WorkflowConflict, self.move, AVAILABLE)
         self.move(HELD)
         self.reject(life.WorkflowConflict, self.move, HELD)
+
+
+from wkpk1.test.blackbox.category_partition.frames import generated
+from wkpk1.test.maintenance import db_json
+from wkpk1.test.retirement import DISPOSAL
+
+
+@generated(10,"lifecycle")
+class LifecycleFrames(Lifecycle):
+    def check_frame(self, frame):
+        source,target = frame["Source"],frame["Target"]
+        if frame["Work"]=="In Progress":
+            self.add("In Progress")
+        elif source==HELD:
+            self.move(HELD)
+        elif source=="Assigned":
+            service.assign_asset(self.key,self.assignment,"42")
+        elif source=="Retired":
+            self.record()
+        elif source=="Disposed":
+            self.record(action="Dispose",**DISPOSAL)
+        self.assertEqual(self.status(),source)
+        before = self.history()
+        if (source,target) in {(AVAILABLE,HELD),(HELD,AVAILABLE)} and frame["Work"]=="None":
+            self.move(target)
+            db_json.load_db()
+            self.assertEqual(self.status(),target)
+            self.assertEqual(self.history()[-1]["previous_status"],source)
+            self.assertEqual(len(self.history()),len(before)+1)
+        else:
+            self.reject(life.WorkflowConflict,self.move,target)
+            self.assertEqual(self.history(),before)

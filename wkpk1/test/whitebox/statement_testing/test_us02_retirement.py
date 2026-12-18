@@ -33,3 +33,18 @@ class History(Retirement):
         for row, event in [(first, "ASSET_RETIRED"), (last, "ASSET_DISPOSED")]:
             audit, = [a for a in db["audit_logs"].values() if a["event_type"] == event]
             self.assertEqual((audit["performed_by"], audit["retirement_id"]), ("42", row["retirement_id"]))
+
+
+class ArchiveDisplay(Retirement):
+    def test_disposal_display_and_interrupted_prompt(self):
+        from terminal.ui import table, ExitApp
+        out = StringIO()
+        stream = StringIO("7\n1\n")
+        stream.isatty = lambda: True
+        with redirect_stdout(out),patch("sys.stdin",stream),self.assertRaises(ExitApp):
+            table([{"references":["A","B"],"disposed":False}],
+                  [("references","Evidence"),("disposed","Disposed")])
+            AssetManagerMenu({"user_id":"42","full_name":"Manager"},None).run()
+        self.assertIn("A, B",out.getvalue())
+        self.assertIn("no",out.getvalue())
+        self.assertEqual(life.get_disposal_records(self.key),[])

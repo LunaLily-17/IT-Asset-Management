@@ -40,3 +40,13 @@ class SymbolicOutcomes(TestCase):
             self.assertIn(reason, reasons[0])
             solver.pop()
             solver.add(Not(condition))
+
+
+import unittest
+
+
+class GuardTree(unittest.TestCase):
+    def test_observed_guard_tree(self):
+        from wkpk1.test.whitebox.paths import explore
+
+        explore(self, 8, "symbolic_execution")

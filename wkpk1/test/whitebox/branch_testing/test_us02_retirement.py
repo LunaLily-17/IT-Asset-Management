@@ -45,3 +45,42 @@ class Rollback(Retirement):
             with patch("builtins.input", side_effect=["8", "x"]), redirect_stdout(output), self.assertRaises(ExitApp):
                 AssetManagerMenu({"user_id": "42", "full_name": "Manager"}, None).run()
             self.assertIn("no assets", output.getvalue())
+
+
+from uuid import UUID
+from wkpk1.test.retirement import life, service, DISPOSAL
+
+
+class RetirementStorage(Retirement):
+    def test_status_history_collision_retries(self):
+        db_json.DB["asset_status_history"]["HIS-000000000000"] = {"asset_id":"other"}
+        with patch.object(life, "uuid4", side_effect=[UUID(int=1), UUID(int=2), UUID(int=1<<80)]):
+            self.record()
+        history = db_json.load_db()["asset_status_history"]
+        self.assertEqual(len(history),2)
+        self.assertEqual(history["HIS-000000000000"]["asset_id"], "other")
+
+    def test_retirement_identifier_preserves_prior_record(self):
+        first = self.record()
+        collision = UUID(hex=first["retirement_id"][4:] + "0"*20)
+        with patch.object(life, "uuid4", side_effect=[collision, UUID(int=1), UUID(int=2)]):
+            second = self.record(action="Dispose", **DISPOSAL)
+        rows = db_json.load_db()["asset_retirements"]
+        self.assertEqual((len(rows),rows[first["retirement_id"]]),(2,first))
+        self.assertNotEqual(first["retirement_id"],second["retirement_id"])
+
+    def test_malformed_store_and_missing_lookup(self):
+        with self.assertRaises(life.AssetNotFound):
+            life.get_disposal_records("absent")
+        for data in ("[]", '{"asset_retirements": []}'):
+            db_json.DB_FILE_PATH.write_text(data)
+            with self.assertRaises(ValueError):
+                db_json.load_db()
+            self.assertEqual(db_json.DB_FILE_PATH.read_text(), data)
+
+    def test_exit_before_approval(self):
+        from terminal.asset_manager import AssetManagerMenu
+        from terminal.ui import ExitApp
+        with patch("builtins.input", side_effect=["7","1","2",EOFError]), self.assertRaises(ExitApp):
+            AssetManagerMenu({"user_id":"42","full_name":"Manager"},None).run()
+        self.assertFalse(db_json.load_db()["asset_retirements"])

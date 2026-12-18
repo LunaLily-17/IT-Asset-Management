@@ -51,3 +51,45 @@ class Branches(Discovery):
         self.assertIn("Cancelled.", text)
         self.assertIn("Asset not found", text)
         self.assertIn("Atlas", text)
+
+
+class DisplayRecovery(Discovery):
+    @case("BR-006",DETAIL,"long list, Boolean and absent fields","wrapped values preserve content")
+    def test_wrapped_values(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from terminal.ui import details
+        output = StringIO()
+        with redirect_stdout(output):
+            details({"aliases":["A"*35,"B"*35],"active":False,"tags":["one","two"],
+                     "notes":None,"location":"X"*90},title="Inventory detail")
+        for value in ("Inventory detail","- "+"A"*35,"- "+"B"*35,"no","one, two","X"*79+"…"):
+            self.assertIn(value,output.getvalue())
+
+    @case("BR-007",SEARCH,"cancel, invalid inventory and closed input","recover and exit safely")
+    def test_terminal_recovery(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+        from terminal.asset_manager import AssetManagerMenu
+        from terminal.ui import ExitApp, run_action, describe_error
+        from models.asset_request import HardwareRegistrationRequest
+        from wkpk1.test.registration import HW, db_json
+        before = db_json.DB_FILE_PATH.read_bytes()
+        output = StringIO()
+        def invalid():
+            HardwareRegistrationRequest(**(HW | {"title":""}))
+        with redirect_stdout(output),patch("sys.stdin",StringIO("4\nb\n4\n")):
+            run_action(invalid)
+            run_action(service_fault)
+            with self.assertRaises(ExitApp):
+                AssetManagerMenu({"user_id":"42","full_name":"Manager"},None).run()
+        self.assertIn("title",output.getvalue())
+        self.assertIn("Cancelled",output.getvalue())
+        self.assertIn("read failed",output.getvalue())
+        self.assertEqual(describe_error(ValueError()),"ValueError")
+        self.assertEqual(db_json.DB_FILE_PATH.read_bytes(),before)
+
+
+def service_fault():
+    raise OSError("read failed")

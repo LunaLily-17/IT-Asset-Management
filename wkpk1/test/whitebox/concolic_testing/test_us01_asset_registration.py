@@ -146,3 +146,13 @@ class Concolic(Registration):
         from wkpk1.test.whitebox.helper_paths import explore
 
         explore(self, concolic=True)
+
+
+import unittest
+
+
+class GuardTree(unittest.TestCase):
+    def test_observed_guard_tree(self):
+        from wkpk1.test.whitebox.paths import explore
+
+        explore(self, 2, "concolic_testing")

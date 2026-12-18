@@ -1,0 +1,18 @@
+Type:
+    Repair. [property repair]
+    Preventive.
+    Upgrade.
+    Inspection.
+Hold:
+    None.
+    Manual. [if repair]
+    Additional work. [if repair]
+Initial:
+    Scheduled.
+    In Progress.
+    Completed.
+    Cancelled.
+Next:
+    Completed.
+    Cancelled.
+    In Progress.

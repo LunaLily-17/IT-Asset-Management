@@ -5,6 +5,9 @@ from copy import deepcopy
 from io import StringIO
 from unittest.mock import patch
 
+import pytest
+
+from wkpk1.test.custody import ACTOR, START, assign, check_holder, inventory, life, transfer, unchanged
 from models.asset_request import AssetAssignmentRequest
 from terminal.asset_manager import AssetManagerMenu
 from terminal.ui import Logout
@@ -100,3 +103,59 @@ class CustodyMenu(Registration):
         self.assertEqual(record["return_notes"], "Checked")
         self.assertEqual(record["employee_id"], "E1")
         self.assertEqual(service.get_asset(key)["status"], "Available")
+
+
+def test_complete_software_custody_trail(inventory, monkeypatch, capsys):
+    key = inventory["Software"]
+    old = assign(key)
+    answers = [
+        "6",
+        "4",
+        key,
+        "E2",
+        "2024-03-01",
+        "2024-03-06",
+        "Good",
+        "move",
+        "3",
+        "1",
+        "2024-03-02",
+        "Fair",
+        "closed",
+        "0",
+        "0",
+    ]
+    monkeypatch.setattr("builtins.input", lambda prompt: answers.pop(0))
+    with pytest.raises(Logout):
+        AssetManagerMenu({"user_id": ACTOR, "full_name": "Manager"}, None).run()
+    text = capsys.readouterr().out
+    assert "Transferred" in text and "Return recorded" in text
+    event = check_holder(key, None, "ASSET_RETURNED")
+    rows = db_json.DB["asset_assignments"]
+    assert rows[old["assignment_id"]]["status"] == "Transferred"
+    assert rows[event["assignment_id"]]["return_notes"] == "closed"
+    assert service.get_asset(key)["status"] == "Available"
+    assert service.get_asset("invalid") is None
+    with unchanged(service.AssetAssignmentNotFound):
+        transfer(key)
+
+
+def test_rejected_dates_and_absent_actors(inventory):
+    from datetime import timedelta
+
+    key = inventory["Hardware"]
+    assign(key)
+    with unchanged(PermissionError):
+        transfer(key, actor=None)
+    with unchanged(PermissionError):
+        life.record_return(key, START, "Good", None, "")
+    with unchanged(ValueError):
+        transfer(key, when=START - timedelta(days=1))
+    with unchanged(ValueError):
+        transfer(key, when=None, due=START)
+    with unchanged(service.EmployeeNotEligible):
+        transfer(key, "E3")
+    with unchanged(service.AssetAssignmentConflict):
+        transfer(key, "E1")
+    with unchanged(life.AssetNotFound):
+        transfer("absent")
