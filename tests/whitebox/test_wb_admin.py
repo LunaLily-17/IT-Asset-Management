@@ -121,3 +121,193 @@ def test_update_permissions_rolls_back(data_dir, rec):
     got = (db_json.DB["role_permissions"]["Auditor"], len(db_json.DB["audit_logs"]))
     rec(S + "update_role_permissions (except branch)", "save_db raises", (before, 0), got)
     assert got == (before, 0)
+
+
+@pytest.fixture
+def repo(data_dir):
+    repository = UserRepository(data_dir / "users.json")
+    repository.add(
+        User(
+            user_id=1,
+            username="tino",
+            full_name="Tino",
+            email="t@e.com",
+            role="System Administrator",
+        )
+    )
+    return repository
+
+
+def test_list_backups_empty_and_skips_bad_files(repo, data_dir, rec):
+    """WB-ADM-05: no folder -> []; bad JSON / bad name files are skipped."""
+    empty = admin.list_backups()
+    good = admin.create_backup(repo, performed_by="1")
+    (data_dir / "backups" / "BKP-20260101T000000Z-AAAAAA.json").write_text("{not json")
+    (data_dir / "backups" / "BKP-junk.json").write_text("{}")
+    listed = [backup["backup_id"] for backup in admin.list_backups()]
+    rec(S + "list_backups", "empty dir, then 1 good + 2 bad files", "[], [good]", (empty, listed))
+    assert empty == []
+    assert listed == [good["backup_id"]]
+
+
+@pytest.mark.parametrize("cid,document,message", [
+    pytest.param("WB-ADM-06", [], "root", id="WB-ADM-06"),
+    pytest.param("WB-ADM-07", {"db": {}, "users": {}}, "data sections", id="WB-ADM-07"),
+    pytest.param("WB-ADM-08", {"db": {"x": []}, "users": []}, "Collection x", id="WB-ADM-08"),
+    pytest.param("WB-ADM-09", {"db": {"x": {}}, "users": [], "checksum": "0"}, "checksum", id="WB-ADM-09"),
+])
+def test_validate_backup_branches(rec, cid, document, message):
+    with pytest.raises(admin.BackupInvalid) as err:
+        admin.validate_backup(document)
+    rec(S + "validate_backup", document, f"BackupInvalid({message})", str(err.value))
+    assert message in str(err.value)
+
+
+def test_create_backup_contents_and_audit(repo, data_dir, rec):
+    """WB-ADM-13: a backup holds every collection and every user, and is recorded in the audit log."""
+    db_json.DB["employees"]["E1"] = {"employee_id": "E1", "name": "Amy"}
+    backup = admin.create_backup(repo, performed_by="1")
+    document = json.loads((data_dir / "backups" / f"{backup['backup_id']}.json").read_text())
+    events = [entry["event_type"] for entry in db_json.DB["audit_logs"].values()]
+    got = (
+        sorted(document["db"]),
+        [user["username"] for user in document["users"]],
+        document["created_by"],
+        "SYSTEM_BACKUP_CREATED" in events,
+    )
+    rec(
+        S + "create_backup",
+        "1 employee, 1 user",
+        "all collections + users saved, audit entry written",
+        got,
+    )
+    assert set(db_json.COLLECTIONS) <= set(document["db"])
+    assert document["db"]["employees"]["E1"]["name"] == "Amy"
+    assert got[1:] == (["tino"], "1", True)
+    admin.validate_backup(document)
+
+
+def test_backup_ids_are_unique_and_path_safe(repo, rec):
+    """WB-ADM-14: each backup gets its own ID, and an ID can't point outside the backups folder."""
+    ids = {admin.create_backup(repo)["backup_id"] for _ in range(3)}
+    refused = []
+    for bad_id in ("../itam_db", "BKP-junk", ""):
+        try:
+            admin._read_backup(bad_id)
+            refused.append("read")
+        except admin.NotFound:
+            refused.append("NotFound")
+    rec(
+        S + "create_backup / _read_backup",
+        "3 backups; IDs '../itam_db', 'BKP-junk', ''",
+        "3 different IDs; all bad IDs refused",
+        (len(ids), refused),
+    )
+    assert len(ids) == 3
+    assert all(admin.BACKUP_ID_PATTERN.fullmatch(backup_id) for backup_id in ids)
+    assert refused == ["NotFound", "NotFound", "NotFound"]
+
+
+def test_restore_rolls_back_on_save_failure(repo, rec):
+    """WB-ADM-10: if saving the restored DB fails, the live DB is put back."""
+    db_json.DB["employees"]["E1"] = {"employee_id": "E1"}
+    backup = admin.create_backup(repo)
+    db_json.DB["employees"]["E2"] = {"employee_id": "E2"}
+    real_save = db_json.save_db
+    calls = {"n": 0}
+
+    def flaky():
+        calls["n"] += 1
+        if calls["n"] == 2:  # 1: audit entry for the safety backup; 2: saving the restored DB
+            raise OSError("disk full")
+        real_save()
+
+    with patch.object(db_json, "save_db", side_effect=flaky), pytest.raises(OSError):
+        admin.restore_backup(backup["backup_id"], repo)
+    got = sorted(db_json.DB["employees"])
+    rec(S + "restore_backup (except branch)", "save fails during restore", ["E1", "E2"], got)
+    assert got == ["E1", "E2"]
+
+
+def test_read_backup_invalid_json(repo, data_dir, rec):
+    """WB-ADM-11: a well-named but corrupt file -> BackupInvalid."""
+    (data_dir / "backups").mkdir(exist_ok=True)
+    (data_dir / "backups" / "BKP-20260101T000000Z-ABCDEF.json").write_text("{oops")
+    with pytest.raises(admin.BackupInvalid):
+        admin.restore_backup("BKP-20260101T000000Z-ABCDEF", repo)
+    rec(S + "_read_backup", "corrupt file", "BackupInvalid", "BackupInvalid")
+
+
+def test_restore_is_all_or_nothing_when_users_write_fails(repo, rec):
+    """WB-ADM-12: if writing users.json fails, the database must not stay half-restored."""
+    db_json.DB["employees"]["E1"] = {"employee_id": "E1"}
+    backup = admin.create_backup(repo)
+    db_json.DB["employees"]["E2"] = {"employee_id": "E2"}
+    with patch.object(UserRepository, "replace_all", side_effect=boom), pytest.raises(OSError):
+        admin.restore_backup(backup["backup_id"], repo)
+    on_disk = sorted(json.loads(db_json.DB_FILE_PATH.read_text())["employees"])
+    got = (sorted(db_json.DB["employees"]), on_disk)
+    rec(
+        S + "restore_backup",
+        "users.json write fails after DB restored",
+        "DB unchanged in memory and on disk: E1,E2",
+        got,
+    )
+    assert got == (["E1", "E2"], ["E1", "E2"])
+
+
+def test_restore_brings_back_database_and_users(repo, rec):
+    """WB-ADM-15: restoring puts back both the database and the user accounts, keeps a safety
+    backup of the state before the restore, and records the restore in the audit log.
+    """
+    db_json.DB["employees"]["E1"] = {"employee_id": "E1"}
+    backup = admin.create_backup(repo, performed_by="1")
+    db_json.DB["employees"]["E2"] = {"employee_id": "E2"}
+    repo.add(User(user_id=2, username="sam", full_name="Sam", email="s@e.com", role="Auditor"))
+    result = admin.restore_backup(backup["backup_id"], repo, performed_by="1")
+    got = (
+        sorted(db_json.DB["employees"]),
+        sorted(user.username for user in repo.get_all()),
+        result["safety_backup_id"] in [item["backup_id"] for item in admin.list_backups()],
+    )
+    rec(
+        S + "restore_backup",
+        "backup with E1 + tino; then add E2 + sam; restore",
+        "E1 only, tino only, safety backup kept",
+        got,
+    )
+    assert got == (["E1"], ["tino"], True)
+    assert "SYSTEM_RESTORED" in [entry["event_type"] for entry in db_json.DB["audit_logs"].values()]
+
+
+@pytest.mark.parametrize("cid,damage", [
+    pytest.param("WB-ADM-16", "edited", id="WB-ADM-16"),
+    pytest.param("WB-ADM-17", "missing", id="WB-ADM-17"),
+])
+def test_restore_refuses_unreadable_backup_and_changes_nothing(repo, data_dir, rec, cid, damage):
+    """WB-ADM-16/17: a backup that was edited (checksum mismatch) or doesn't exist is refused
+    before anything is changed, and no safety backup is made.
+    """
+    db_json.DB["employees"]["E1"] = {"employee_id": "E1"}
+    backup = admin.create_backup(repo)
+    path = data_dir / "backups" / f"{backup['backup_id']}.json"
+    if damage == "edited":
+        document = json.loads(path.read_text())
+        document["db"]["employees"]["E9"] = {"employee_id": "E9"}
+        path.write_text(json.dumps(document))
+        backup_id, error = backup["backup_id"], admin.BackupInvalid
+    else:
+        backup_id, error = "BKP-20260101T000000Z-000000", admin.NotFound
+    db_json.DB["employees"]["E2"] = {"employee_id": "E2"}
+    backups_before = len(admin.list_backups())
+    with pytest.raises(error) as err:
+        admin.restore_backup(backup_id, repo)
+    got = (type(err.value).__name__, sorted(db_json.DB["employees"]), len(admin.list_backups()))
+    rec(
+        S + "restore_backup (validation)",
+        f"{damage} backup",
+        "refused, data unchanged, no safety backup",
+        got,
+    )
+    assert got[1] == ["E1", "E2"]
+    assert got[2] == backups_before

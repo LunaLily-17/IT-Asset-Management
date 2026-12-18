@@ -1,7 +1,8 @@
-"""White-box tests for user creation and password rules (story #20).
+"""Unit tests for user management, password validation, and token authentication."""
 
-Later stories add further tests to this file.
-"""
+import base64
+import hashlib
+import hmac
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -10,213 +11,461 @@ from database.user_repository import UserRepository
 from services import auth_service as auth
 from services.user_service import UserService
 
-U = "services/user_service.py::UserService."
-A = "services/auth_service.py::"
+USER_SERVICE_TARGET = "services/user_service.py::UserService."
+AUTH_SERVICE_TARGET = "services/auth_service.py::"
+FIXED_NOW = datetime(2026, 11, 27, 12, 0, tzinfo=timezone.utc)
 
 
 @pytest.fixture
-def events():
+def audit_events():
     return []
 
 
 @pytest.fixture
-def svc(tmp_path, events):
-    def log(event, actor, **details):
-        events.append((event, actor, details))
-    service = UserService(UserRepository(tmp_path / "users.json"), audit_logger=log)
-    service.create_user("amy", "Amy Pond", "amy@example.com", "Employee", password="Passw0rd1", employee_id="E9")
-    events.clear()
+def user_service(tmp_path, audit_events):
+    def record_event(event, actor, **details):
+        audit_events.append((event, actor, details))
+
+    service = UserService(UserRepository(tmp_path / "users.json"), audit_logger=record_event)
+    service.create_user(
+        "amy",
+        "Amy Pond",
+        "amy@example.com",
+        "Employee",
+        password="Passw0rd1",
+        employee_id="E9",
+    )
+    audit_events.clear()
     return service
 
 
-@pytest.mark.parametrize("cid,stored,expected", [
-    pytest.param("WB-AUTH-01", None, False, id="WB-AUTH-01"),
-    pytest.param("WB-AUTH-02", "md5$1$00$00", False, id="WB-AUTH-02"),
-    pytest.param("WB-AUTH-03", "pbkdf2_sha256$x$00$00", False, id="WB-AUTH-03"),
-    pytest.param("WB-AUTH-04", "pbkdf2_sha256$1$zz$00", False, id="WB-AUTH-04"),
-    pytest.param("WB-AUTH-05", "only-one-part", False, id="WB-AUTH-05"),
-])
-def test_verify_password_branches(rec, cid, stored, expected):
-    got = auth.verify_password("secret", stored)
-    rec(A + "verify_password", stored, expected, got)
-    assert got is expected
+def _make_token(user_service, now=FIXED_NOW):
+    return auth.create_access_token(user_service.get_by_username("amy"), now)[0]
 
 
-def test_hash_round_trip(rec):
-    """WB-AUTH-06: hash format, salt differs, verify true/false."""
-    h1, h2 = auth.hash_password("Passw0rd1"), auth.hash_password("Passw0rd1")
-    got = (h1.startswith("pbkdf2_sha256$200000$"), h1 != h2, auth.verify_password("Passw0rd1", h1),
-           auth.verify_password("nope", h1))
-    rec(A + "hash_password / verify_password", "Passw0rd1 twice", (True, True, True, False), got)
-    assert got == (True, True, True, False)
+def _sign_raw_body(body_bytes: bytes) -> str:
+    body = base64.urlsafe_b64encode(body_bytes).rstrip(b"=").decode("ascii")
+    digest = hmac.new(auth._secret_key(), body.encode("ascii"), hashlib.sha256).digest()
+    signature = base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
+    return f"{body}.{signature}"
 
 
-@pytest.mark.parametrize("cid,args,message", [
-    pytest.param("WB-USR-01", ("", "N", "n@e.com", "Employee"), "required", id="WB-USR-01"),
-    pytest.param("WB-USR-02", ("bob", "Bob", "bad", "Employee"), "valid email", id="WB-USR-02"),
-    pytest.param("WB-USR-03", ("bob", "Bob", "b@e.com", "Boss"), "valid system role", id="WB-USR-03"),
-    pytest.param("WB-USR-04", ("AMY", "Amy 2", "a2@e.com", "Employee"), "username", id="WB-USR-04"),
-    pytest.param("WB-USR-05", ("bob", "Bob", "AMY@example.com", "Employee"), "email address", id="WB-USR-05"),
-])
-def test_create_user_rejections(svc, rec, cid, args, message):
-    with pytest.raises(ValueError) as err:
-        svc.create_user(*args)
-    rec(U + "create_user / _validate", args, f"ValueError({message})", str(err.value))
-    assert message in str(err.value)
+@pytest.mark.parametrize(
+    ("stored_hash", "expected"),
+    [
+        (None, False),
+        ("md5$1$00$00", False),
+        ("pbkdf2_sha256$x$00$00", False),
+        ("pbkdf2_sha256$1$zz$00", False),
+        ("only-one-part", False),
+    ],
+    ids=["missing", "wrong-algo", "bad-iterations", "bad-salt-hex", "malformed"],
+)
+def test_verify_password_rejects_invalid_hashes(rec, stored_hash, expected):
+    result = auth.verify_password("secret", stored_hash)
+    rec(AUTH_SERVICE_TARGET + "verify_password", stored_hash, expected, result)
+    assert result is expected
 
 
-@pytest.mark.parametrize("cid,password,ok", [
-    pytest.param("WB-USR-06", None, False, id="WB-USR-06"),
-    pytest.param("WB-USR-07", "Abc1234", False, id="WB-USR-07"),
-    pytest.param("WB-USR-08", "abcdefgh", False, id="WB-USR-08"),
-    pytest.param("WB-USR-09", "12345678", False, id="WB-USR-09"),
-    pytest.param("WB-USR-10", "abcdefg1", True, id="WB-USR-10"),
-    pytest.param("WB-USR-20", "abc\x00defg1", False, id="WB-USR-20"),
-    pytest.param("WB-USR-21", "abcdefg\uff11", False, id="WB-USR-21"),
-])
-def test_validate_password(rec, cid, password, ok):
+def test_password_hashing_uses_random_salt_and_verifies(rec):
+    first_hash = auth.hash_password("Passw0rd1")
+    second_hash = auth.hash_password("Passw0rd1")
+    checks = (
+        first_hash.startswith("pbkdf2_sha256$200000$"),
+        first_hash != second_hash,
+        auth.verify_password("Passw0rd1", first_hash),
+        auth.verify_password("nope", first_hash),
+    )
+    rec(
+        AUTH_SERVICE_TARGET + "hash_password / verify_password",
+        "Passw0rd1 twice",
+        (True, True, True, False),
+        checks,
+    )
+    assert checks == (True, True, True, False)
+
+
+@pytest.mark.parametrize(
+    ("args", "expected_fragment"),
+    [
+        (("", "N", "n@e.com", "Employee"), "required"),
+        (("bob", "Bob", "bad", "Employee"), "valid email"),
+        (("bob", "Bob", "b@e.com", "Boss"), "valid system role"),
+        (("AMY", "Amy 2", "a2@e.com", "Employee"), "username"),
+        (("bob", "Bob", "AMY@example.com", "Employee"), "email address"),
+    ],
+    ids=["missing-field", "bad-email", "bad-role", "duplicate-username", "duplicate-email"],
+)
+def test_create_user_rejects_invalid_or_duplicate_data(user_service, rec, args, expected_fragment):
+    with pytest.raises(ValueError) as exc_info:
+        user_service.create_user(*args)
+    rec(
+        USER_SERVICE_TARGET + "create_user / _validate",
+        args,
+        f"ValueError({expected_fragment})",
+        str(exc_info.value),
+    )
+    assert expected_fragment in str(exc_info.value)
+
+
+@pytest.mark.parametrize(
+    ("password", "is_valid"),
+    [
+        (None, False),
+        ("Abc1234", False),
+        ("abcdefgh", False),
+        ("12345678", False),
+        ("abcdefg1", True),
+        ("abc\x00defg1", False),
+        ("abcdefg\uff11", False),
+    ],
+    ids=[
+        "none",
+        "too-short",
+        "no-digit",
+        "no-letter",
+        "valid",
+        "control-char",
+        "fullwidth-digit",
+    ],
+)
+def test_validate_password_rules(rec, password, is_valid):
     try:
         UserService.validate_password(password)
-        got = True
+        actual = True
     except ValueError:
-        got = False
-    rec(U + "validate_password", password, ok, got)
-    assert got is ok
+        actual = False
+    rec(USER_SERVICE_TARGET + "validate_password", password, is_valid, actual)
+    assert actual is is_valid
 
 
-def test_create_without_password(svc, events, rec):
-    """WB-USR-11: password=None branch -> no hash; audit called."""
-    u = svc.create_user("bob", "Bob", "bob@e.com", "Auditor", performed_by="1")
-    rec(U + "create_user", "no password", "hash None, USER_CREATED", (u.password_hash, events[-1][0]))
-    assert u.password_hash is None and u.employee_id is None and events[-1][0] == "USER_CREATED"
+def test_create_user_without_password_leaves_hash_empty(user_service, audit_events, rec):
+    created = user_service.create_user("bob", "Bob", "bob@e.com", "Auditor", performed_by="1")
+    rec(
+        USER_SERVICE_TARGET + "create_user",
+        "no password",
+        "hash None, USER_CREATED",
+        (created.password_hash, audit_events[-1][0]),
+    )
+    assert created.password_hash is None
+    assert created.employee_id is None
+    assert audit_events[-1][0] == "USER_CREATED"
 
 
-def test_default_audit_logger_is_noop(tmp_path, rec):
-    """WB-USR-19: UserService without an audit logger still works (unit-test friendly)."""
-    s = UserService(UserRepository(tmp_path / "u.json"))
-    u = s.create_user("zed", "Zed", "z@e.com", "Employee")
-    rec(U + "__init__ (_no_audit)", "no audit_logger", "user created", u.username)
-    assert u.user_id == 1
+def test_user_service_works_without_audit_logger(tmp_path, rec):
+    service = UserService(UserRepository(tmp_path / "u.json"))
+    created = service.create_user("zed", "Zed", "z@e.com", "Employee")
+    rec(USER_SERVICE_TARGET + "__init__ (_no_audit)", "no audit_logger", "user created", created.username)
+    assert created.user_id == 1
 
 
-@pytest.mark.parametrize("cid,kwargs,expected", [
-    pytest.param("WB-USR-13", {}, ["amy", "bob"], id="WB-USR-13"),
-    pytest.param("WB-USR-14", {"role": "Auditor"}, ["bob"], id="WB-USR-14"),
-    pytest.param("WB-USR-15", {"active": False}, ["bob"], id="WB-USR-15"),
-    pytest.param("WB-USR-16", {"search": "pond"}, ["amy"], id="WB-USR-16"),
-    pytest.param("WB-USR-17", {"search": "e9"}, ["amy"], id="WB-USR-17"),
-])
-def test_search_branches(svc, rec, cid, kwargs, expected):
-    svc.create_user("bob", "Bob", "bob@e.com", "Auditor")
-    svc.deactivate_user(2)
-    got = [u.username for u in svc.search_users(**kwargs)]
-    rec(U + "search_users", kwargs, expected, got)
-    assert got == expected
+@pytest.mark.parametrize(
+    ("filters", "expected_usernames"),
+    [
+        ({}, ["amy", "bob"]),
+        ({"role": "Auditor"}, ["bob"]),
+        ({"active": False}, ["bob"]),
+        ({"search": "pond"}, ["amy"]),
+        ({"search": "e9"}, ["amy"]),
+    ],
+    ids=["all", "by-role", "inactive-only", "by-name", "by-employee-id"],
+)
+def test_search_users_filters(user_service, rec, filters, expected_usernames):
+    user_service.create_user("bob", "Bob", "bob@e.com", "Auditor")
+    user_service.deactivate_user(2)
+    matched = [u.username for u in user_service.search_users(**filters)]
+    rec(USER_SERVICE_TARGET + "search_users", filters, expected_usernames, matched)
+    assert matched == expected_usernames
 
 
-NOW = datetime(2026, 11, 27, 12, 0, tzinfo=timezone.utc)
-
-
-@pytest.mark.parametrize("cid,env,expected", [
-    pytest.param("WB-AUTH-07", None, 60, id="WB-AUTH-07"),
-    pytest.param("WB-AUTH-08", "5", 5, id="WB-AUTH-08"),
-    pytest.param("WB-AUTH-09", "0", 1, id="WB-AUTH-09"),
-    pytest.param("WB-AUTH-10", "abc", 60, id="WB-AUTH-10"),
-])
-def test_token_ttl(monkeypatch, rec, cid, env, expected):
-    if env is None:
+@pytest.mark.parametrize(
+    ("env_value", "expected_minutes"),
+    [
+        (None, 60),
+        ("5", 5),
+        ("0", 1),
+        ("abc", 60),
+    ],
+    ids=["unset", "valid", "clamped-to-min", "non-numeric"],
+)
+def test_token_ttl_from_env(monkeypatch, rec, env_value, expected_minutes):
+    if env_value is None:
         monkeypatch.delenv("ITAM_TOKEN_TTL_MINUTES", raising=False)
     else:
-        monkeypatch.setenv("ITAM_TOKEN_TTL_MINUTES", env)
-    got = auth._token_ttl_minutes()
-    rec(A + "_token_ttl_minutes", env, expected, got)
-    assert got is expected or got == expected
+        monkeypatch.setenv("ITAM_TOKEN_TTL_MINUTES", env_value)
+    actual = auth._token_ttl_minutes()
+    rec(AUTH_SERVICE_TARGET + "_token_ttl_minutes", env_value, expected_minutes, actual)
+    assert actual == expected_minutes
 
 
-def _token(svc, now=NOW):
-    return auth.create_access_token(svc.get_by_username("amy"), now)[0]
+def test_decode_valid_access_token(user_service, rec):
+    token = _make_token(user_service)
+    payload = auth.decode_access_token(token, now=FIXED_NOW + timedelta(minutes=1))
+    rec(AUTH_SERVICE_TARGET + "decode_access_token", "fresh token", "sub=1, role Employee", payload)
+    assert payload["sub"] == 1
+    assert payload["role"] == "Employee"
+    assert payload["emp"] == "E9"
 
 
-def test_decode_valid(svc, rec):
-    """WB-AUTH-11: happy path returns the payload."""
-    payload = auth.decode_access_token(_token(svc), now=NOW + timedelta(minutes=1))
-    rec(A + "decode_access_token", "fresh token", "sub=1, role Employee", payload)
-    assert payload["sub"] == 1 and payload["role"] == "Employee" and payload["emp"] == "E9"
+@pytest.mark.parametrize(
+    ("case", "reason_fragment"),
+    [
+        ("empty", "Malformed"),
+        ("double-dot", "Malformed"),
+        ("bad-sig", "Bad signature"),
+        ("unreadable", "Unreadable"),
+        ("incomplete", "Incomplete"),
+        ("expired", "expired"),
+    ],
+)
+def test_decode_invalid_access_token(user_service, rec, case, reason_fragment):
+    base_token = _make_token(user_service)
+    if case == "empty":
+        token = ""
+    elif case == "double-dot":
+        token = base_token.replace(".", "..")
+    elif case == "bad-sig":
+        suffix = "AA" if not base_token.endswith("AA") else "BB"
+        token = base_token[:-2] + suffix
+    elif case == "unreadable":
+        token = _sign_raw_body(b"\xff\xfe not json")
+    elif case == "incomplete":
+        token = _sign_raw_body(b'{"role": "Employee"}')
+    elif case == "expired":
+        token = _make_token(user_service, now=FIXED_NOW - timedelta(hours=2))
+
+    with pytest.raises(auth.InvalidToken) as exc_info:
+        auth.decode_access_token(token, now=FIXED_NOW)
+    rec(
+        AUTH_SERVICE_TARGET + "decode_access_token",
+        case,
+        f"InvalidToken({reason_fragment})",
+        f"InvalidToken({exc_info.value})",
+    )
+    assert reason_fragment.lower() in str(exc_info.value).lower()
 
 
-@pytest.mark.parametrize("cid,mutate,reason", [
-    pytest.param("WB-AUTH-12", lambda t: "", "Malformed", id="WB-AUTH-12"),
-    pytest.param("WB-AUTH-13", lambda t: t.replace(".", ".."), "Malformed", id="WB-AUTH-13"),
-    pytest.param("WB-AUTH-14", lambda t: t[:-2] + ("AA" if not t.endswith("AA") else "BB"), "Bad signature", id="WB-AUTH-14"),
-    pytest.param("WB-AUTH-15", "unreadable", "Unreadable", id="WB-AUTH-15"),
-    pytest.param("WB-AUTH-16", "incomplete", "Incomplete", id="WB-AUTH-16"),
-    pytest.param("WB-AUTH-17", "expired", "expired", id="WB-AUTH-17"),
-])
-def test_decode_invalid(svc, rec, cid, mutate, reason):
-    import base64, hashlib, hmac
-    def signed(body_bytes):
-        body = base64.urlsafe_b64encode(body_bytes).rstrip(b"=").decode()
-        sig = base64.urlsafe_b64encode(hmac.new(auth._secret_key(), body.encode(), hashlib.sha256).digest()).rstrip(b"=").decode()
-        return f"{body}.{sig}"
-    if mutate == "unreadable":
-        token = signed(b"\xff\xfe not json")
-    elif mutate == "incomplete":
-        token = signed(b'{"role": "Employee"}')
-    elif mutate == "expired":
-        token = _token(svc, now=NOW - timedelta(hours=2))
+def test_authenticate_success_clears_failures_and_audits(user_service, audit_events, rec):
+    amy = user_service.get_by_username("amy")
+    amy.failed_login_attempts = 3
+    user_service.repository.update(amy)
+
+    _, token, ttl = auth.authenticate(user_service, "amy", "Passw0rd1", now=FIXED_NOW)
+    updated = user_service.get_by_username("amy")
+    rec(
+        AUTH_SERVICE_TARGET + "authenticate",
+        "valid password after 3 failures",
+        "attempts 0, last_login set, event",
+        (updated.failed_login_attempts, updated.last_login_at, audit_events[-1][0]),
+    )
+    assert updated.failed_login_attempts == 0
+    assert updated.last_login_at == FIXED_NOW.isoformat()
+    assert audit_events[-1][0] == "LOGIN_SUCCEEDED"
+    assert token
+    assert ttl == 3600
+
+
+@pytest.mark.parametrize(
+    ("account_state", "username", "password", "expected_exc", "expected_event"),
+    [
+        (None, "ghost", "x", auth.AuthenticationError, "LOGIN_FAILED"),
+        ("inactive", "amy", "Passw0rd1", auth.AuthenticationError, "LOGIN_FAILED"),
+        (None, "amy", "wrong", auth.AuthenticationError, "LOGIN_FAILED"),
+    ],
+    ids=["unknown-user", "inactive-user", "wrong-password"],
+)
+def test_authenticate_failed_login_cases(
+    user_service,
+    audit_events,
+    rec,
+    account_state,
+    username,
+    password,
+    expected_exc,
+    expected_event,
+):
+    amy = user_service.get_by_username("amy")
+    if account_state == "inactive":
+        amy.active = False
+        user_service.repository.update(amy)
+
+    with pytest.raises(expected_exc):
+        auth.authenticate(user_service, username, password, now=FIXED_NOW)
+    rec(
+        AUTH_SERVICE_TARGET + "authenticate",
+        f"state={account_state}, user={username}",
+        f"{expected_exc.__name__}, {expected_event}",
+        audit_events[-1][0],
+    )
+    assert audit_events[-1][0] == expected_event
+
+
+@pytest.mark.parametrize(
+    ("lock_state", "password", "expected_exc", "expected_event"),
+    [
+        ("active-lock", "Passw0rd1", auth.AccountLocked, "LOGIN_BLOCKED"),
+        ("at-threshold", "wrong", auth.AccountLocked, "ACCOUNT_LOCKED"),
+        ("expired-lock", "Passw0rd1", None, "LOGIN_SUCCEEDED"),
+    ],
+)
+def test_authenticate_lockout_transitions(
+    user_service,
+    audit_events,
+    rec,
+    lock_state,
+    password,
+    expected_exc,
+    expected_event,
+):
+    amy = user_service.get_by_username("amy")
+    if lock_state == "active-lock":
+        amy.locked_until = (FIXED_NOW + timedelta(minutes=5)).isoformat()
+    elif lock_state == "expired-lock":
+        amy.locked_until = (FIXED_NOW - timedelta(minutes=1)).isoformat()
+    elif lock_state == "at-threshold":
+        amy.failed_login_attempts = 4
+    user_service.repository.update(amy)
+
+    if expected_exc:
+        with pytest.raises(expected_exc):
+            auth.authenticate(user_service, "amy", password, now=FIXED_NOW)
     else:
-        token = mutate(_token(svc))
-    with pytest.raises(auth.InvalidToken) as err:
-        auth.decode_access_token(token, now=NOW)
-    rec(A + "decode_access_token", cid, f"InvalidToken({reason})", f"InvalidToken({err.value})")
-    assert reason.lower() in str(err.value).lower()
+        auth.authenticate(user_service, "amy", password, now=FIXED_NOW)
+
+    rec(
+        AUTH_SERVICE_TARGET + "authenticate",
+        f"lock_state={lock_state}",
+        f"{expected_exc.__name__ if expected_exc else 'ok'}, {expected_event}",
+        audit_events[-1][0],
+    )
+    assert audit_events[-1][0] == expected_event
+    if lock_state == "at-threshold":
+        stored = user_service.get_by_username("amy")
+        assert stored.locked_until == (FIXED_NOW + timedelta(minutes=auth.LOCKOUT_MINUTES)).isoformat()
 
 
-def test_authenticate_success_resets_counters(svc, events, rec):
-    """WB-AUTH-18: success path clears failed count and lock, writes LOGIN_SUCCEEDED."""
-    user = svc.get_by_username("amy")
-    user.failed_login_attempts = 3
-    svc.repository.update(user)
-    got_user, token, ttl = auth.authenticate(svc, "amy", "Passw0rd1", now=NOW)
-    stored = svc.get_by_username("amy")
-    rec(A + "authenticate", "correct password after 3 failures", "attempts 0, last_login set, event",
-        (stored.failed_login_attempts, stored.last_login_at, events[-1][0]))
-    assert stored.failed_login_attempts == 0 and stored.last_login_at == NOW.isoformat()
-    assert events[-1][0] == "LOGIN_SUCCEEDED" and token and ttl == 3600
-
-
-@pytest.mark.parametrize("cid,setup,username,password,exc,event", [
-    pytest.param("WB-AUTH-19", None, "ghost", "x", auth.AuthenticationError, "LOGIN_FAILED", id="WB-AUTH-19"),
-    pytest.param("WB-AUTH-21", "inactive", "amy", "Passw0rd1", auth.AuthenticationError, "LOGIN_FAILED", id="WB-AUTH-21"),
-    pytest.param("WB-AUTH-22", None, "amy", "wrong", auth.AuthenticationError, "LOGIN_FAILED", id="WB-AUTH-22"),
-])
-def test_authenticate_branches_story25(svc, events, rec, cid, setup, username, password, exc, event):
-    user = svc.get_by_username("amy")
-    if setup == "inactive":
-        user.active = False
-        svc.repository.update(user)
-    with pytest.raises(exc):
-        auth.authenticate(svc, username, password, now=NOW)
-    rec(A + "authenticate", f"setup={setup}, user={username}", f"{exc.__name__}, {event}", events[-1][0])
-    assert events[-1][0] == event
-
-
-@pytest.mark.parametrize("cid,case,expected", [
-    pytest.param("WB-AUTH-25", "valid", "user dict", id="WB-AUTH-25"),
-    pytest.param("WB-AUTH-26", "bad", None, id="WB-AUTH-26"),
-    pytest.param("WB-AUTH-27", "inactive", None, id="WB-AUTH-27"),
-    pytest.param("WB-AUTH-28", "deleted", None, id="WB-AUTH-28"),
-])
-def test_resolve_user_from_token(svc, rec, cid, case, expected):
-    token = auth.create_access_token(svc.get_by_username("amy"))[0]
-    if case == "bad":
+@pytest.mark.parametrize(
+    ("token_case", "expect_user"),
+    [
+        ("valid", True),
+        ("malformed", False),
+        ("inactive", False),
+        ("deleted", False),
+    ],
+)
+def test_resolve_user_from_token(user_service, rec, token_case, expect_user):
+    token = auth.create_access_token(user_service.get_by_username("amy"))[0]
+    if token_case == "malformed":
         token = "x.y"
-    elif case == "inactive":
-        svc.deactivate_user(1)
-    elif case == "deleted":
-        svc.repository.replace_all([])
-    got = auth.resolve_user_from_token(svc, token)
-    rec(A + "resolve_user_from_token", case, expected, got)
-    assert (got is None) == (expected is None)
-    if got:
-        assert got == {"user_id": "1", "username": "amy", "role": "Employee", "employee_id": "E9"}
+    elif token_case == "inactive":
+        user_service.deactivate_user(1)
+    elif token_case == "deleted":
+        user_service.repository.replace_all([])
+
+    resolved = auth.resolve_user_from_token(user_service, token)
+    rec(AUTH_SERVICE_TARGET + "resolve_user_from_token", token_case, expect_user, resolved)
+    assert (resolved is not None) is expect_user
+    if resolved:
+        assert resolved == {
+            "user_id": "1",
+            "username": "amy",
+            "role": "Employee",
+            "employee_id": "E9",
+        }
+
+
+def test_update_role_and_lookup_errors(user_service, rec):
+    user_service.create_user("bob", "Bob", "bob@e.com", "Auditor")
+    error_types = []
+    failing_calls = [
+        lambda: user_service.update_user(99, "x", "X", "x@e.com", "Employee"),
+        lambda: user_service.update_user(1, "bob", "Amy", "amy@example.com", "Employee"),
+        lambda: user_service.assign_role(1, "Boss"),
+        lambda: user_service.set_password(99, "abcdefg1"),
+        lambda: user_service.unlock_user(99),
+    ]
+    for call in failing_calls:
+        try:
+            call()
+            error_types.append("ok")
+        except (LookupError, ValueError) as exc:
+            error_types.append(type(exc).__name__)
+
+    user_service.deactivate_user(2)
+    try:
+        user_service.assign_role(2, "Employee")
+    except ValueError:
+        error_types.append("ValueError")
+
+    expected_types = ["LookupError", "ValueError", "ValueError", "LookupError", "LookupError", "ValueError"]
+    rec(
+        USER_SERVICE_TARGET + "update_user / assign_role / set_password / unlock_user / _require",
+        "error paths",
+        expected_types,
+        error_types,
+    )
+    assert error_types == expected_types
+    assert user_service.repository.get_by_id("abc") is None
+    with pytest.raises(LookupError):
+        user_service.deactivate_user(42)
+
+
+def test_password_reset_unlock_and_locked_query(user_service, audit_events, rec):
+    amy = user_service.get_by_username("amy")
+    amy.locked_until = (FIXED_NOW + timedelta(minutes=10)).isoformat()
+    user_service.repository.update(amy)
+
+    locked_names = [u.username for u in user_service.list_locked_users(FIXED_NOW.isoformat())]
+    user_service.set_password(1, "N3wPassword")
+    after_reset = user_service.get_by_username("amy")
+    user_service.unlock_user(1)
+
+    rec(
+        USER_SERVICE_TARGET + "set_password / list_locked_users / unlock_user",
+        "locked amy",
+        "listed, then lock cleared",
+        (locked_names, after_reset.locked_until, [e[0] for e in audit_events]),
+    )
+    assert locked_names == ["amy"]
+    assert after_reset.locked_until is None
+    assert auth.verify_password("N3wPassword", after_reset.password_hash)
+    assert [e[0] for e in audit_events] == ["USER_PASSWORD_SET", "USER_UNLOCKED"]
+
+
+def test_failed_login_counter_resets_after_success(user_service, rec):
+    for _ in range(4):
+        with pytest.raises(auth.AuthenticationError):
+            auth.authenticate(user_service, "amy", "wrong-pass", now=FIXED_NOW)
+
+    auth.authenticate(user_service, "amy", "Passw0rd1", now=FIXED_NOW)
+
+    for _ in range(4):
+        with pytest.raises(auth.AuthenticationError):
+            auth.authenticate(user_service, "amy", "wrong-pass", now=FIXED_NOW)
+
+    after = user_service.get_by_username("amy")
+    state = (after.failed_login_attempts, after.locked_until)
+    rec(AUTH_SERVICE_TARGET + "authenticate (failed attempt counter)", "4 wrong, correct, 4 wrong", "(4, None)", state)
+    assert state == (4, None)
+
+
+def test_unlock_restores_login_access(user_service, audit_events, rec):
+    amy = user_service.get_by_username("amy")
+    amy.locked_until = (FIXED_NOW + timedelta(minutes=10)).isoformat()
+    user_service.repository.update(amy)
+
+    with pytest.raises(auth.AccountLocked):
+        auth.authenticate(user_service, "amy", "Passw0rd1", now=FIXED_NOW)
+
+    user_service.unlock_user(1, performed_by="admin")
+    logged_in_user, _, _ = auth.authenticate(user_service, "amy", "Passw0rd1", now=FIXED_NOW)
+
+    rec(
+        USER_SERVICE_TARGET + "unlock_user -> authenticate",
+        "locked amy, admin unlocks, valid password",
+        "login succeeds",
+        logged_in_user.username,
+    )
+    assert logged_in_user.username == "amy"
+    assert audit_events[-1][0] == "LOGIN_SUCCEEDED"
+    assert ("USER_UNLOCKED", "admin") == audit_events[-2][:2]
