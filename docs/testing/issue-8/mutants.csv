@@ -1,0 +1,7 @@
+id,function,operator,original,replacement,result,detected_by
+1,evaluate_compliance,relational or expression replacement,> entitlements,>= entitlements,KILLED,test_threshold_and_conflict
+2,evaluate_compliance,relational or expression replacement,> entitlements,< entitlements,KILLED,test_threshold_and_conflict
+3,evaluate_compliance,relational or expression replacement,if conflicting,if not conflicting,KILLED,test_threshold_and_conflict
+4,evaluate_compliance,relational or expression replacement,expired and installations,expired or installations,KILLED,test_threshold_and_conflict
+5,run_compliance_check,relational or expression replacement,< today,<= today,KILLED,test_expiry_and_count
+6,run_compliance_check,relational or expression replacement,len(installs),len(installs) + 1,KILLED,test_expiry_and_count

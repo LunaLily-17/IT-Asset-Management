@@ -1,0 +1,10 @@
+id,operator,original,replacement,result,detected_by
+0,baseline,,,PASS,
+1,ROR,1 <= size <= 100,1 <= size < 100,KILLED,test_lookup_and_limit_guards
+2,ROR,1 <= size <= 100,0 <= size <= 100,KILLED,test_lookup_and_limit_guards
+3,UOI,if record is None:,if record is not None:,KILLED,test_lookup_and_limit_guards
+4,AOR,offset:offset + limit,offset:offset - limit,KILLED,test_changed_predicates test_lookup_and_limit_guards test_slice_arithmetic
+5,SVR,offset:offset + limit,offset:offset + offset,KILLED,test_changed_predicates test_lookup_and_limit_guards
+6,ROR,"record[""asset_id""] != asset_id","record[""asset_id""] == asset_id",KILLED,test_changed_predicates
+7,COR,"record.get(""category"") != ""Hardware"" or not contains(record.get(""model""), model)","record.get(""category"") != ""Hardware"" and not contains(record.get(""model""), model)",KILLED,test_changed_predicates
+8,UOI,"if not any(contains(record.get(field), search)","if any(contains(record.get(field), search)",KILLED,test_changed_predicates

@@ -1,0 +1,411 @@
+{
+  "concolic": [
+    {
+      "from": "seed",
+      "inputs": 0,
+      "lines": [
+        212,
+        217,
+        218,
+        220,
+        225,
+        226,
+        225,
+        229,
+        234,
+        240,
+        241,
+        242,
+        248,
+        249,
+        252,
+        259,
+        260,
+        262,
+        263,
+        264,
+        265,
+        266,
+        269,
+        272,
+        274,
+        275,
+        276,
+        277,
+        262,
+        278,
+        262,
+        281,
+        283,
+        284,
+        283,
+        286,
+        287,
+        286,
+        290,
+        293,
+        291,
+        292,
+        291,
+        293,
+        291,
+        295,
+        297,
+        296,
+        299,
+        302,
+        303,
+        304,
+        305,
+        306,
+        307,
+        308,
+        301,
+        311,
+        330,
+        217
+      ],
+      "trace": [
+        "Not(case == 1)",
+        "Not(case == 2)",
+        "Not(case == 3)",
+        "Not(case == 4)",
+        "Not(case == 5)"
+      ],
+      "observed": "assigned",
+      "flips": [
+        {
+          "decision": 212,
+          "prefix": [
+            "Not(Not(case == 1))"
+          ],
+          "negated": "Not(Not(case == 1))",
+          "result": "sat",
+          "input": 1
+        },
+        {
+          "decision": 220,
+          "prefix": [
+            "Not(case == 1)",
+            "Not(Not(case == 2))"
+          ],
+          "negated": "Not(Not(case == 2))",
+          "result": "sat",
+          "input": 2
+        },
+        {
+          "decision": 229,
+          "prefix": [
+            "Not(case == 1)",
+            "Not(case == 2)",
+            "Not(Not(case == 3))"
+          ],
+          "negated": "Not(Not(case == 3))",
+          "result": "sat",
+          "input": 3
+        },
+        {
+          "decision": 234,
+          "prefix": [
+            "Not(case == 1)",
+            "Not(case == 2)",
+            "Not(case == 3)",
+            "Not(Not(case == 4))"
+          ],
+          "negated": "Not(Not(case == 4))",
+          "result": "sat",
+          "input": 4
+        },
+        {
+          "decision": 240,
+          "prefix": [
+            "Not(case == 1)",
+            "Not(case == 2)",
+            "Not(case == 3)",
+            "Not(case == 4)",
+            "Not(Not(case == 5))"
+          ],
+          "negated": "Not(Not(case == 5))",
+          "result": "sat",
+          "input": 5
+        }
+      ]
+    },
+    {
+      "from": "0 at line 212",
+      "inputs": 1,
+      "lines": [
+        212,
+        213,
+        214,
+        213
+      ],
+      "trace": [
+        "case == 1"
+      ],
+      "observed": "PermissionError",
+      "flips": [
+        {
+          "decision": 212,
+          "prefix": [
+            "Not(case == 1)"
+          ],
+          "negated": "Not(case == 1)",
+          "result": "sat",
+          "input": 0
+        }
+      ]
+    },
+    {
+      "from": "0 at line 220",
+      "inputs": 2,
+      "lines": [
+        212,
+        217,
+        218,
+        220,
+        221,
+        222,
+        221,
+        217
+      ],
+      "trace": [
+        "Not(case == 1)",
+        "case == 2"
+      ],
+      "observed": "AssetAssignmentNotFound",
+      "flips": [
+        {
+          "decision": 212,
+          "prefix": [
+            "Not(Not(case == 1))"
+          ],
+          "negated": "Not(Not(case == 1))",
+          "result": "sat",
+          "input": 1
+        },
+        {
+          "decision": 220,
+          "prefix": [
+            "Not(case == 1)",
+            "Not(case == 2)"
+          ],
+          "negated": "Not(case == 2)",
+          "result": "sat",
+          "input": 0
+        }
+      ]
+    },
+    {
+      "from": "0 at line 229",
+      "inputs": 3,
+      "lines": [
+        212,
+        217,
+        218,
+        220,
+        225,
+        226,
+        225,
+        229,
+        230,
+        231,
+        230,
+        217
+      ],
+      "trace": [
+        "Not(case == 1)",
+        "Not(case == 2)",
+        "case == 3"
+      ],
+      "observed": "EmployeeNotFound",
+      "flips": [
+        {
+          "decision": 212,
+          "prefix": [
+            "Not(Not(case == 1))"
+          ],
+          "negated": "Not(Not(case == 1))",
+          "result": "sat",
+          "input": 1
+        },
+        {
+          "decision": 220,
+          "prefix": [
+            "Not(case == 1)",
+            "Not(Not(case == 2))"
+          ],
+          "negated": "Not(Not(case == 2))",
+          "result": "sat",
+          "input": 2
+        },
+        {
+          "decision": 229,
+          "prefix": [
+            "Not(case == 1)",
+            "Not(case == 2)",
+            "Not(case == 3)"
+          ],
+          "negated": "Not(case == 3)",
+          "result": "sat",
+          "input": 0
+        }
+      ]
+    },
+    {
+      "from": "0 at line 234",
+      "inputs": 4,
+      "lines": [
+        212,
+        217,
+        218,
+        220,
+        225,
+        226,
+        225,
+        229,
+        234,
+        235,
+        236,
+        235,
+        217
+      ],
+      "trace": [
+        "Not(case == 1)",
+        "Not(case == 2)",
+        "Not(case == 3)",
+        "case == 4"
+      ],
+      "observed": "EmployeeNotEligible",
+      "flips": [
+        {
+          "decision": 212,
+          "prefix": [
+            "Not(Not(case == 1))"
+          ],
+          "negated": "Not(Not(case == 1))",
+          "result": "sat",
+          "input": 1
+        },
+        {
+          "decision": 220,
+          "prefix": [
+            "Not(case == 1)",
+            "Not(Not(case == 2))"
+          ],
+          "negated": "Not(Not(case == 2))",
+          "result": "sat",
+          "input": 2
+        },
+        {
+          "decision": 229,
+          "prefix": [
+            "Not(case == 1)",
+            "Not(case == 2)",
+            "Not(Not(case == 3))"
+          ],
+          "negated": "Not(Not(case == 3))",
+          "result": "sat",
+          "input": 3
+        },
+        {
+          "decision": 234,
+          "prefix": [
+            "Not(case == 1)",
+            "Not(case == 2)",
+            "Not(case == 3)",
+            "Not(case == 4)"
+          ],
+          "negated": "Not(case == 4)",
+          "result": "sat",
+          "input": 0
+        }
+      ]
+    },
+    {
+      "from": "0 at line 240",
+      "inputs": 5,
+      "lines": [
+        212,
+        217,
+        218,
+        220,
+        225,
+        226,
+        225,
+        229,
+        234,
+        240,
+        244,
+        245,
+        244,
+        217
+      ],
+      "trace": [
+        "Not(case == 1)",
+        "Not(case == 2)",
+        "Not(case == 3)",
+        "Not(case == 4)",
+        "case == 5"
+      ],
+      "observed": "AssetAssignmentConflict",
+      "flips": [
+        {
+          "decision": 212,
+          "prefix": [
+            "Not(Not(case == 1))"
+          ],
+          "negated": "Not(Not(case == 1))",
+          "result": "sat",
+          "input": 1
+        },
+        {
+          "decision": 220,
+          "prefix": [
+            "Not(case == 1)",
+            "Not(Not(case == 2))"
+          ],
+          "negated": "Not(Not(case == 2))",
+          "result": "sat",
+          "input": 2
+        },
+        {
+          "decision": 229,
+          "prefix": [
+            "Not(case == 1)",
+            "Not(case == 2)",
+            "Not(Not(case == 3))"
+          ],
+          "negated": "Not(Not(case == 3))",
+          "result": "sat",
+          "input": 3
+        },
+        {
+          "decision": 234,
+          "prefix": [
+            "Not(case == 1)",
+            "Not(case == 2)",
+            "Not(case == 3)",
+            "Not(Not(case == 4))"
+          ],
+          "negated": "Not(Not(case == 4))",
+          "result": "sat",
+          "input": 4
+        },
+        {
+          "decision": 240,
+          "prefix": [
+            "Not(case == 1)",
+            "Not(case == 2)",
+            "Not(case == 3)",
+            "Not(case == 4)",
+            "Not(case == 5)"
+          ],
+          "negated": "Not(case == 5)",
+          "result": "sat",
+          "input": 0
+        }
+      ]
+    }
+  ]
+}

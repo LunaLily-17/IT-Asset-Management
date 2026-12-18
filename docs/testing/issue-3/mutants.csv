@@ -1,0 +1,5 @@
+id,function,operator,original,replacement,result,detected_by
+1,check_disposal_allowed,guard deletion,has_active_assignment,False,KILLED,test_guard_deletions
+2,check_disposal_allowed,guard deletion,Disposed,False,KILLED,test_guard_deletions
+3,check_disposal_allowed,guard deletion,Retire and Retired,False,KILLED,test_guard_deletions
+4,check_disposal_allowed,guard deletion,has_open_maintenance,False,KILLED,test_guard_deletions

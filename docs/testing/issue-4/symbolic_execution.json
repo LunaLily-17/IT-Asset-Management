@@ -1,0 +1,165 @@
+{
+  "function": "search_assets",
+  "domain": {
+    "asset_id": [
+      null,
+      "HW-1",
+      "HW-2"
+    ],
+    "category": [
+      null,
+      "Software"
+    ]
+  },
+  "variables": "x,y index domain in order",
+  "tree": [
+    {
+      "line": 135,
+      "predicate": "asset_id is not None and record['asset_id'] != asset_id",
+      "model": "x == 2",
+      "true": 0,
+      "false": "next"
+    },
+    {
+      "line": 137,
+      "predicate": "category is not None and record.get('category') != category",
+      "model": "y == 1",
+      "true": 0,
+      "false": 1
+    }
+  ],
+  "runs": [
+    {
+      "origin": "root",
+      "prefix": [],
+      "constraints": [],
+      "status": "sat"
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        true
+      ],
+      "constraints": [
+        "(x == 2) == True"
+      ],
+      "status": "sat",
+      "inputs": {
+        "asset_id": "HW-2",
+        "category": null
+      },
+      "expected": 0,
+      "observed": 0,
+      "decisions": [
+        true
+      ],
+      "lines": [
+        130,
+        133,
+        134,
+        135,
+        136,
+        134,
+        161,
+        162
+      ]
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        false
+      ],
+      "constraints": [
+        "(x == 2) == False"
+      ],
+      "status": "sat"
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        false,
+        true
+      ],
+      "constraints": [
+        "(x == 2) == False",
+        "(y == 1) == True"
+      ],
+      "status": "sat",
+      "inputs": {
+        "asset_id": "HW-1",
+        "category": "Software"
+      },
+      "expected": 0,
+      "observed": 0,
+      "decisions": [
+        false,
+        true
+      ],
+      "lines": [
+        130,
+        133,
+        134,
+        135,
+        137,
+        138,
+        134,
+        161,
+        162
+      ]
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        false,
+        false
+      ],
+      "constraints": [
+        "(x == 2) == False",
+        "(y == 1) == False"
+      ],
+      "status": "sat",
+      "inputs": {
+        "asset_id": "HW-1",
+        "category": null
+      },
+      "expected": 1,
+      "observed": 1,
+      "decisions": [
+        false,
+        false
+      ],
+      "lines": [
+        130,
+        133,
+        134,
+        135,
+        137,
+        139,
+        141,
+        143,
+        147,
+        151,
+        159,
+        134,
+        161,
+        162
+      ]
+    },
+    {
+      "origin": "opposite first guard with fixed seed",
+      "constraints": [
+        "x == 0",
+        "y == 0",
+        "x == 2 != False"
+      ],
+      "status": "unsat"
+    },
+    {
+      "origin": "domain check",
+      "constraints": [
+        "x < 0"
+      ],
+      "status": "unsat"
+    }
+  ]
+}

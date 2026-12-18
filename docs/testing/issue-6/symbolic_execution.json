@@ -1,0 +1,86 @@
+{
+  "symbolic": [
+    {
+      "expected": "return early",
+      "conditions": [
+        "move == 0",
+        "day < 0"
+      ],
+      "result": "sat",
+      "inputs": {
+        "due": 0,
+        "day": -1,
+        "move": 0
+      },
+      "observed": "return early"
+    },
+    {
+      "expected": "returned",
+      "conditions": [
+        "move == 0",
+        "day >= 0"
+      ],
+      "result": "sat",
+      "inputs": {
+        "due": -1,
+        "day": 0,
+        "move": 0
+      },
+      "observed": "returned"
+    },
+    {
+      "expected": "due early",
+      "conditions": [
+        "move == 1",
+        "due < day"
+      ],
+      "result": "sat",
+      "inputs": {
+        "due": 0,
+        "day": 1,
+        "move": 1
+      },
+      "observed": "due early"
+    },
+    {
+      "expected": "transfer early",
+      "conditions": [
+        "move == 1",
+        "due >= day",
+        "day < 0"
+      ],
+      "result": "sat",
+      "inputs": {
+        "due": 0,
+        "day": -1,
+        "move": 1
+      },
+      "observed": "transfer early"
+    },
+    {
+      "expected": "transferred",
+      "conditions": [
+        "move == 1",
+        "due >= day",
+        "day >= 0"
+      ],
+      "result": "sat",
+      "inputs": {
+        "due": 1,
+        "day": 1,
+        "move": 1
+      },
+      "observed": "transferred"
+    },
+    {
+      "expected": "infeasible due before original handover",
+      "conditions": [
+        "move == 1",
+        "due >= day",
+        "day >= 0",
+        "due < 0"
+      ],
+      "result": "unsat"
+    }
+  ]
+}

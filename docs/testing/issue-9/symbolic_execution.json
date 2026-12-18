@@ -1,0 +1,140 @@
+{
+  "function": "_start_maintenance",
+  "domain": {
+    "status": [
+      "Available",
+      "Assigned",
+      "Under Maintenance"
+    ],
+    "fixed": [
+      null
+    ]
+  },
+  "variables": "x,y index domain in order",
+  "tree": [
+    {
+      "line": 296,
+      "predicate": "asset.get('status') == 'Assigned'",
+      "model": "x == 1",
+      "true": "Return the asset before starting in-progress maintenance",
+      "false": "next"
+    },
+    {
+      "line": 298,
+      "predicate": "asset['status'] != 'Under Maintenance'",
+      "model": "x != 2",
+      "true": "Under Maintenance",
+      "false": "Under Maintenance"
+    }
+  ],
+  "runs": [
+    {
+      "origin": "root",
+      "prefix": [],
+      "constraints": [],
+      "status": "sat"
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        true
+      ],
+      "constraints": [
+        "(x == 1) == True"
+      ],
+      "status": "sat",
+      "inputs": {
+        "status": "Assigned",
+        "fixed": null
+      },
+      "expected": "Return the asset before starting in-progress maintenance",
+      "observed": "Return the asset before starting in-progress maintenance",
+      "decisions": [
+        true
+      ],
+      "lines": [
+        296,
+        297
+      ]
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        false
+      ],
+      "constraints": [
+        "(x == 1) == False"
+      ],
+      "status": "sat"
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        false,
+        true
+      ],
+      "constraints": [
+        "(x == 1) == False",
+        "x != 2 == True"
+      ],
+      "status": "sat",
+      "inputs": {
+        "status": "Available",
+        "fixed": null
+      },
+      "expected": "Under Maintenance",
+      "observed": "Under Maintenance",
+      "decisions": [
+        false,
+        true
+      ],
+      "lines": [
+        296,
+        298,
+        299
+      ]
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        false,
+        false
+      ],
+      "constraints": [
+        "(x == 1) == False",
+        "x != 2 == False"
+      ],
+      "status": "sat",
+      "inputs": {
+        "status": "Under Maintenance",
+        "fixed": null
+      },
+      "expected": "Under Maintenance",
+      "observed": "Under Maintenance",
+      "decisions": [
+        false,
+        false
+      ],
+      "lines": [
+        296,
+        298
+      ]
+    },
+    {
+      "origin": "opposite first guard with fixed seed",
+      "constraints": [
+        "x == 0",
+        "y == 0",
+        "x == 1 != False"
+      ],
+      "status": "unsat"
+    },
+    {
+      "origin": "domain check",
+      "constraints": [
+        "x < 0"
+      ],
+      "status": "unsat"
+    }
+  ]
+}

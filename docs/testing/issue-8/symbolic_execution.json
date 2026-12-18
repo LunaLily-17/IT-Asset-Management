@@ -1,0 +1,151 @@
+{
+  "function": "evaluate_compliance",
+  "domain": {
+    "installations": [
+      0,
+      1,
+      2
+    ],
+    "expired": [
+      false,
+      true
+    ]
+  },
+  "variables": "x,y index domain in order",
+  "tree": [
+    {
+      "line": 454,
+      "predicate": "expired and installations > 0",
+      "model": "And(y == 1, x > 0)",
+      "true": "Non-Compliant",
+      "false": "next"
+    },
+    {
+      "line": 456,
+      "predicate": "installations > entitlements",
+      "model": "x > 1",
+      "true": "Non-Compliant",
+      "false": "Compliant"
+    }
+  ],
+  "runs": [
+    {
+      "origin": "root",
+      "prefix": [],
+      "constraints": [],
+      "status": "sat"
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        true
+      ],
+      "constraints": [
+        "And(y == 1, x > 0) == True"
+      ],
+      "status": "sat",
+      "inputs": {
+        "installations": 1,
+        "expired": true
+      },
+      "expected": "Non-Compliant",
+      "observed": "Non-Compliant",
+      "decisions": [
+        true
+      ],
+      "lines": [
+        445,
+        448,
+        452,
+        454,
+        455
+      ]
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        false
+      ],
+      "constraints": [
+        "And(y == 1, x > 0) == False"
+      ],
+      "status": "sat"
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        false,
+        true
+      ],
+      "constraints": [
+        "And(y == 1, x > 0) == False",
+        "(x > 1) == True"
+      ],
+      "status": "sat",
+      "inputs": {
+        "installations": 2,
+        "expired": false
+      },
+      "expected": "Non-Compliant",
+      "observed": "Non-Compliant",
+      "decisions": [
+        false,
+        true
+      ],
+      "lines": [
+        445,
+        448,
+        452,
+        454,
+        456,
+        457
+      ]
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        false,
+        false
+      ],
+      "constraints": [
+        "And(y == 1, x > 0) == False",
+        "(x > 1) == False"
+      ],
+      "status": "sat",
+      "inputs": {
+        "installations": 1,
+        "expired": false
+      },
+      "expected": "Compliant",
+      "observed": "Compliant",
+      "decisions": [
+        false,
+        false
+      ],
+      "lines": [
+        445,
+        448,
+        452,
+        454,
+        456,
+        458
+      ]
+    },
+    {
+      "origin": "opposite first guard with fixed seed",
+      "constraints": [
+        "x == 0",
+        "y == 0",
+        "And(y == 1, x > 0) != False"
+      ],
+      "status": "unsat"
+    },
+    {
+      "origin": "domain check",
+      "constraints": [
+        "x < 0"
+      ],
+      "status": "unsat"
+    }
+  ]
+}

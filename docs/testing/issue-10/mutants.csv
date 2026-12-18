@@ -1,0 +1,4 @@
+id,function,operator,original,replacement,result,detected_by
+1,is_transition_allowed,compound transition change,Available to held,Assigned to Available instead,KILLED,test_permitted_edges
+2,change_lifecycle_status,relational replacement,current ==,current !=,KILLED,test_active_work_guards
+3,change_lifecycle_status,negation,and _has_work_in_progress,and not _has_work_in_progress,KILLED,test_active_work_guards

@@ -1,0 +1,7 @@
+ID,function,line,operator,predicate,result,detecting symbolic run numbers
+8-G445,evaluate_compliance,445,ConditionalOperatorInsertion,conflicting,KILLED,"[2, 4, 5]"
+8-G448,evaluate_compliance,448,ConditionalOperatorInsertion,licence_type == 'Site',KILLED,[4]
+8-G449,evaluate_compliance,449,ConditionalOperatorInsertion,expired and installations > 0,SURVIVED,[]
+8-G452,evaluate_compliance,452,ConditionalOperatorInsertion,entitlements is None,KILLED,"[2, 4, 5]"
+8-G454,evaluate_compliance,454,ConditionalOperatorInsertion,expired and installations > 0,KILLED,"[2, 5]"
+8-G456,evaluate_compliance,456,ConditionalOperatorInsertion,installations > entitlements,KILLED,"[4, 5]"

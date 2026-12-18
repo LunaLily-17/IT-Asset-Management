@@ -1,0 +1,51 @@
+{
+  "symbolic": [
+    {
+      "expected": "optional",
+      "conditions": [
+        "has_due == 0"
+      ],
+      "result": "sat",
+      "inputs": {
+        "delta": -1,
+        "has_due": 0
+      },
+      "observed": "optional"
+    },
+    {
+      "expected": "early",
+      "conditions": [
+        "has_due == 1",
+        "delta < 0"
+      ],
+      "result": "sat",
+      "inputs": {
+        "delta": -1,
+        "has_due": 1
+      },
+      "observed": "early"
+    },
+    {
+      "expected": "accepted",
+      "conditions": [
+        "has_due == 1",
+        "delta >= 0"
+      ],
+      "result": "sat",
+      "inputs": {
+        "delta": 0,
+        "has_due": 1
+      },
+      "observed": "accepted"
+    },
+    {
+      "expected": "infeasible service rejection after explicit validation",
+      "conditions": [
+        "has_due == 1",
+        "delta >= 0",
+        "delta < 0"
+      ],
+      "result": "unsat"
+    }
+  ]
+}

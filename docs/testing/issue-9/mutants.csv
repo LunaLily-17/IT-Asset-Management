@@ -1,0 +1,3 @@
+id,function,operator,original,replacement,result,detected_by
+1,update_maintenance,transition insertion,Completed,Completed to In Progress,KILLED,test_forbidden_edges
+2,update_maintenance,transition insertion,Cancelled,Cancelled to In Progress,KILLED,test_forbidden_edges

@@ -1,0 +1,25 @@
+Source,Frame,Key and choices,Case,Result
+channels.tsl,1,1 <single> Inventory : New,US01-CP-015,PASS
+channels.tsl,2,2 <error> Details : Missing model,US01-CP-015,PASS
+channels.tsl,3,3 (Key = 1.1.1.1.) Channel : Menu Kind : Laptop Inventory : Other Details : Complete,US01-CP-015,PASS
+channels.tsl,4,4 (Key = 1.1.2.1.) Channel : Menu Kind : Laptop Inventory : Occupied Details : Complete,US01-CP-015,PASS
+channels.tsl,5,5 (Key = 1.2.1.1.) Channel : Menu Kind : Application Inventory : Other Details : Complete,US01-CP-015,PASS
+channels.tsl,6,6 (Key = 1.2.2.1.) Channel : Menu Kind : Application Inventory : Occupied Details : Complete,US01-CP-015,PASS
+channels.tsl,7,7 (Key = 2.1.1.1.) Channel : Route Kind : Laptop Inventory : Other Details : Complete,US01-CP-015,PASS
+channels.tsl,8,8 (Key = 2.1.2.1.) Channel : Route Kind : Laptop Inventory : Occupied Details : Complete,US01-CP-015,PASS
+channels.tsl,9,9 (Key = 2.2.1.1.) Channel : Route Kind : Application Inventory : Other Details : Complete,US01-CP-015,PASS
+channels.tsl,10,10 (Key = 2.2.2.1.) Channel : Route Kind : Application Inventory : Occupied Details : Complete,US01-CP-015,PASS
+registration.tsl,1,1 <error> Identifier : Missing,US01-CP-001,PASS
+registration.tsl,2,2 <single> Purchase : Negative cost,US01-CP-002,PASS
+registration.tsl,3,3 (Key = 1.1.1.1.) Asset : Physical Identifier : Serial Inventory : Fresh Purchase : Unknown,US01-CP-003,PASS
+registration.tsl,4,4 (Key = 1.1.1.2.) Asset : Physical Identifier : Serial Inventory : Fresh Purchase : Known,US01-CP-004,PASS
+registration.tsl,5,5 (Key = 1.1.2.1.) Asset : Physical Identifier : Serial Inventory : Duplicate Purchase : Unknown,US01-CP-005,PASS
+registration.tsl,6,6 (Key = 1.1.2.2.) Asset : Physical Identifier : Serial Inventory : Duplicate Purchase : Known,US01-CP-006,PASS
+registration.tsl,7,7 (Key = 2.2.1.1.) Asset : Virtual Identifier : Alternate Inventory : Fresh Purchase : Unknown,US01-CP-007,PASS
+registration.tsl,8,8 (Key = 2.2.1.2.) Asset : Virtual Identifier : Alternate Inventory : Fresh Purchase : Known,US01-CP-008,PASS
+registration.tsl,9,9 (Key = 2.2.2.1.) Asset : Virtual Identifier : Alternate Inventory : Duplicate Purchase : Unknown,US01-CP-009,PASS
+registration.tsl,10,10 (Key = 2.2.2.2.) Asset : Virtual Identifier : Alternate Inventory : Duplicate Purchase : Known,US01-CP-010,PASS
+registration.tsl,11,11 (Key = 3.3.1.1.) Asset : Software Identifier : Installation Inventory : Fresh Purchase : Unknown,US01-CP-011,PASS
+registration.tsl,12,12 (Key = 3.3.1.2.) Asset : Software Identifier : Installation Inventory : Fresh Purchase : Known,US01-CP-012,PASS
+registration.tsl,13,13 (Key = 3.3.2.1.) Asset : Software Identifier : Installation Inventory : Duplicate Purchase : Unknown,US01-CP-013,PASS
+registration.tsl,14,14 (Key = 3.3.2.2.) Asset : Software Identifier : Installation Inventory : Duplicate Purchase : Known,US01-CP-014,PASS

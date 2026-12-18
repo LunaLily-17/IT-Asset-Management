@@ -1,0 +1,9 @@
+ID,function,line,operator,predicate,result,detecting symbolic run numbers
+4-G135,search_assets,135,ConditionalOperatorInsertion,asset_id is not None and record['asset_id'] != asset_id,KILLED,"[2, 5]"
+4-G137,search_assets,137,ConditionalOperatorInsertion,category is not None and record.get('category') != category,KILLED,"[4, 5]"
+4-G139,search_assets,139,ConditionalOperatorInsertion,"status is not None and str(record.get('status', '')).casefold() != status.casefold()",KILLED,[5]
+4-G141,search_assets,141,ConditionalOperatorInsertion,"not contains(record.get('location'), location)",KILLED,[5]
+4-G143,search_assets,143,ConditionalOperatorInsertion,"manufacturer is not None and (record.get('category') != 'Hardware' or not contains(record.get('manufacturer'), manufacturer))",KILLED,[5]
+4-G147,search_assets,147,ConditionalOperatorInsertion,"model is not None and (record.get('category') != 'Hardware' or not contains(record.get('model'), model))",KILLED,[5]
+4-G151,search_assets,151,ConditionalOperatorInsertion,search is not None,SURVIVED,[]
+4-G157,search_assets,157,ConditionalOperatorInsertion,"not any((contains(record.get(field), search) for field in fields))",SURVIVED,[]

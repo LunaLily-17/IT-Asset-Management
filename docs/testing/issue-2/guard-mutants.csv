@@ -1,0 +1,3 @@
+ID,function,line,operator,predicate,result,detecting symbolic run numbers
+2-G84,register_asset,84,ConditionalOperatorInsertion,"isinstance(request, HardwareRegistrationRequest)",KILLED,"[2, 4, 5]"
+2-G86,register_asset,86,ConditionalOperatorInsertion,"isinstance(request, SoftwareRegistrationRequest)",KILLED,"[4, 5]"

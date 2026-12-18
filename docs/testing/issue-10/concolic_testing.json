@@ -1,0 +1,213 @@
+{
+  "function": "change_lifecycle_status",
+  "domain": {
+    "status": [
+      "Available",
+      "Under Maintenance"
+    ],
+    "target": [
+      "Under Maintenance",
+      "Available"
+    ]
+  },
+  "variables": "x,y index domain in order",
+  "tree": [
+    {
+      "line": 531,
+      "predicate": "not is_transition_allowed(current, new_status)",
+      "model": "x != y",
+      "true": "blocked",
+      "false": "next"
+    },
+    {
+      "line": 534,
+      "predicate": "current == 'Under Maintenance' and _has_work_in_progress(db, asset_id)",
+      "model": "x == 1",
+      "true": "active work",
+      "false": "Under Maintenance"
+    }
+  ],
+  "runs": [
+    {
+      "origin": "seed",
+      "prefix": [],
+      "constraints": [
+        "x == 0",
+        "y == 0"
+      ],
+      "status": "sat",
+      "inputs": {
+        "status": "Available",
+        "target": "Under Maintenance"
+      },
+      "expected": "Under Maintenance",
+      "observed": "Under Maintenance",
+      "decisions": [
+        false,
+        false
+      ],
+      "lines": [
+        526,
+        528,
+        529,
+        530,
+        531,
+        533,
+        534,
+        536,
+        537,
+        538,
+        539,
+        538,
+        540,
+        528
+      ]
+    },
+    {
+      "origin": "reverse row 1 guard 1",
+      "prefix": [
+        true
+      ],
+      "constraints": [
+        "x != y == True"
+      ],
+      "status": "sat",
+      "inputs": {
+        "status": "Available",
+        "target": "Available"
+      },
+      "expected": "blocked",
+      "observed": "blocked",
+      "decisions": [
+        true
+      ],
+      "lines": [
+        526,
+        528,
+        529,
+        530,
+        531,
+        532,
+        528
+      ]
+    },
+    {
+      "origin": "reverse row 1 guard 2",
+      "prefix": [
+        false,
+        true
+      ],
+      "constraints": [
+        "x != y == False",
+        "(x == 1) == True"
+      ],
+      "status": "sat",
+      "inputs": {
+        "status": "Under Maintenance",
+        "target": "Available"
+      },
+      "expected": "active work",
+      "observed": "active work",
+      "decisions": [
+        false,
+        true
+      ],
+      "lines": [
+        526,
+        528,
+        529,
+        530,
+        531,
+        533,
+        534,
+        535,
+        528
+      ]
+    },
+    {
+      "origin": "reverse row 2 guard 1",
+      "prefix": [
+        false
+      ],
+      "constraints": [
+        "x != y == False"
+      ],
+      "status": "sat",
+      "inputs": {
+        "status": "Under Maintenance",
+        "target": "Available"
+      },
+      "expected": "active work",
+      "observed": "active work",
+      "decisions": [
+        false,
+        true
+      ],
+      "lines": [
+        526,
+        528,
+        529,
+        530,
+        531,
+        533,
+        534,
+        535,
+        528
+      ]
+    },
+    {
+      "origin": "reverse row 3 guard 2",
+      "prefix": [
+        false,
+        false
+      ],
+      "constraints": [
+        "x != y == False",
+        "(x == 1) == False"
+      ],
+      "status": "sat",
+      "inputs": {
+        "status": "Available",
+        "target": "Under Maintenance"
+      },
+      "expected": "Under Maintenance",
+      "observed": "Under Maintenance",
+      "decisions": [
+        false,
+        false
+      ],
+      "lines": [
+        526,
+        528,
+        529,
+        530,
+        531,
+        533,
+        534,
+        536,
+        537,
+        538,
+        539,
+        538,
+        540,
+        528
+      ]
+    },
+    {
+      "origin": "opposite first guard with fixed seed",
+      "constraints": [
+        "x == 0",
+        "y == 0",
+        "x != y != False"
+      ],
+      "status": "unsat"
+    },
+    {
+      "origin": "domain check",
+      "constraints": [
+        "x < 0"
+      ],
+      "status": "unsat"
+    }
+  ]
+}
