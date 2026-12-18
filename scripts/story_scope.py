@@ -48,7 +48,9 @@ ROOTS = {
     },
     3: {
         LIFE: "retire_or_dispose get_disposal_records",
-        MENU: "AssetManagerMenu.lifecycle_menu",
+        MENU: "AssetManagerMenu.retire AssetManagerMenu.disposal_records",
+        "models/asset_lifecycle_schema.py": "AssetDisposalRequest.check_policy",
+        DB: "load_db",
     },
     4: {
         MENU: "AssetManagerMenu.list_assets AssetManagerMenu.search_assets AssetManagerMenu.view_asset",
@@ -71,27 +73,30 @@ ROOTS = {
     },
     7: {
         LIFE: "update_asset",
-        MENU: "AssetManagerMenu.assets_menu",
+        MENU: "AssetManagerMenu.update_asset",
+        "models/asset_lifecycle_schema.py": "AssetUpdateRequest.check_fields",
+        DB: "load_db",
         "models/asset_lifecycle_schema.py": "AssetUpdateRequest.check_fields",
     },
     8: {
-        LIFE: "create_licence list_licences get_licence evaluate_compliance run_compliance_check get_assessment"
+        LIFE: "create_licence list_licences get_licence evaluate_compliance run_compliance_check get_assessment",
+        MENU: ("AssetManagerMenu.licence_menu AssetManagerMenu.add_licence AssetManagerMenu.list_licences "
+               "AssetManagerMenu.compliance_check AssetManagerMenu.view_assessment"),
+        "models/asset_lifecycle_schema.py": "LicenceCreateRequest.strip_key",
+        DB: "load_db",
     },
     9: {
-        LIFE: "add_maintenance update_maintenance get_maintenance_history",
-        MENU: "AssetManagerMenu._history_columns",
+        MENU: ("AssetManagerMenu.maintenance_menu AssetManagerMenu.add_maintenance "
+               "AssetManagerMenu.update_maintenance AssetManagerMenu.maintenance_history"),
+        "models/asset_lifecycle_schema.py": "MaintenanceCreateRequest.check_dates",
+        DB: "load_db",
+        LIFE: "add_maintenance update_maintenance get_maintenance_history _has_open_maintenance",
     },
     10: {
         LIFE: "change_lifecycle_status get_status_history",
-        MENU: "AssetManagerMenu.lifecycle_menu",
+        MENU: "AssetManagerMenu.lifecycle_menu AssetManagerMenu.change_status AssetManagerMenu.status_history",
+        DB: "load_db",
     },
-}
-FUTURE = {
-    3: "retire dispos",
-    7: "update_asset asset_update",
-    8: "licenc licens compliance",
-    9: "maintenance repair",
-    10: "change_lifecycle status_history change_status",
 }
 
 
@@ -143,22 +148,7 @@ NODES, IMPORTS = inventory()
 
 def scope(issue):
     pending = [(f, name) for f, names in ROOTS[issue].items() for name in names.split()]
-    if issue in FUTURE:
-        pending += [
-            (f, n)
-            for f, n in NODES
-            if any(w in n.lower() for w in FUTURE[issue].split())
-        ]
-    if not any(
-        (f, n) in NODES
-        and n
-        not in {
-            "AssetManagerMenu.lifecycle_menu",
-            "AssetManagerMenu.assets_menu",
-            "AssetManagerMenu._history_columns",
-        }
-        for f, n in pending
-    ):
+    if not any(root in NODES for root in pending):
         return {}
     pending.extend(
         [(MENU, "AssetManagerMenu.run"), (MENU, "AssetManagerMenu.__init__")]
