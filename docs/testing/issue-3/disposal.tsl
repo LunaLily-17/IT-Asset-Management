@@ -1,0 +1,12 @@
+Action:
+    Retire. [property retirement]
+    Dispose. [property disposal]
+Approval:
+    Present.
+    Missing. [if disposal] [error]
+Method:
+    Recycled.
+    Missing. [if disposal] [error]
+Evidence:
+    Certificate.
+    Missing. [if disposal] [error]

@@ -4,7 +4,10 @@ from typing import get_args
 from pydantic import TypeAdapter
 
 from database import db_json
-from models.asset_lifecycle_schema import AssetReturnRequest, AssetTransferRequest, ReturnCondition
+from models.asset_lifecycle_schema import (
+    LicenceCreateRequest, LicenceType, MaintenanceCreateRequest, MaintenanceStatus, MaintenanceType, MaintenanceUpdateRequest,
+    AssetDisposalRequest, AssetReturnRequest, AssetTransferRequest, DisposalMethod, ReturnCondition,
+)
 from models.asset_search import InventoryAssetResponse
 from models.asset_request import (
     HARDWARE_TYPES, SOFTWARE_TYPES, AssetAssignmentRequest, HardwareRegistrationRequest, SoftwareRegistrationRequest,
@@ -12,7 +15,10 @@ from models.asset_request import (
 from services import asset_lifecycle_service as lifecycle
 from services import asset_service
 
-from .ui import ask, ask_choice, ask_date, ask_float, ask_int, details, out, run_menu, table
+from .ui import (
+    CANCEL_WORDS, Back, ask, ask_choice, ask_date, ask_float, ask_int, ask_list, ask_yes_no,
+    details, out, raw, run_menu, table,
+)
 
 
 ASSET_COLUMNS = [
@@ -77,6 +83,12 @@ class AssetManagerMenu:
             ("Search and filter assets", self.search_assets),
             ("View asset details", self.view_asset),
             ("Asset assignments", self.assignment_menu),
+            ("Retire or dispose of an asset", self.retire),
+            ("Retirement and disposal history", self.disposal_records),
+            ("Update asset details", self.update_asset),
+            ("Maintenance and repairs", self.maintenance_menu),
+            ("Software licences", self.licence_menu),
+            ("Asset lifecycle management", self.lifecycle_menu),
         ], top_level=True)
 
     def assignment_menu(self):
@@ -188,3 +200,172 @@ class AssetManagerMenu:
         request = SoftwareRegistrationRequest(category="Software", asset_type=asset_type, **fields)
         asset = asset_service.register_asset(request, performed_by=self.actor_id)
         out(f"  Registered {asset['asset_id']}: {asset['title']} ({asset['status']}).")
+
+    def retire(self):
+        """Retire or dispose of an asset (#3). Asks for confirmation because it can't be undone."""
+        asset_id = pick_asset()
+        action = ask_choice("Action", ["Retire", "Dispose"])
+        fields = dict(action=action, effective_date=ask_date("Effective date", default="today"),
+                      reason=ask("Reason"))
+        if action == "Dispose":
+            out("Disposal needs an approval reference, a method and at least one evidence reference.")
+            fields.update(approval_reference=ask("Approval reference"),
+                          disposal_method=ask_choice("Disposal method", list(get_args(DisposalMethod))),
+                          evidence_references=ask_list("Evidence references", required=True))
+        else:
+            fields["approval_reference"] = ask("Approval reference", required=False)
+            fields["evidence_references"] = ask_list("Evidence references")
+        fields["notes"] = ask("Notes", required=False)
+        if not ask_yes_no(f"{action} {asset_id}? This cannot be undone", default=False):
+            out("  Cancelled.")
+            return
+        record = lifecycle.retire_or_dispose(asset_id, AssetDisposalRequest(**fields), self.actor_id)
+        out(f"  {asset_id}: {action.lower()} recorded ({record['retirement_id']}).")
+
+    def disposal_records(self):
+        table(lifecycle.get_disposal_records(pick_asset()),
+              [("retirement_id", "Record"), ("action", "Action"), ("effective_date", "Effective"),
+               ("reason", "Reason"), ("approval_reference", "Approval"), ("disposal_method", "Method")])
+
+    @staticmethod
+    def _ask_new_text(asset, fields, changes):
+        for key, label in fields:
+            value = ask(f"{label} (now: {asset.get(key) or '-'})", required=False)
+            if value:
+                changes[key] = value
+
+    def update_asset(self):
+        """Prompt for partial edits, keeping current values on Enter."""
+        asset_id = pick_asset()
+        asset = asset_service.get_asset(asset_id)
+        out("Type a new value, or press Enter to keep the current one.")
+        changes = {}
+        self._ask_new_text(asset, [("title", "Title"), ("location", "Location"), ("supplier", "Supplier")], changes)
+        purchase = ask_date(f"Purchase date (now: {asset.get('purchase_date') or '-'})", required=False)
+        if purchase:
+            changes["purchase_date"] = purchase
+        current_cost = asset.get("cost")
+        cost = ask_float(f"Cost (now: {current_cost if current_cost is not None else '-'})")
+        if cost is not None:
+            changes["cost"] = cost
+        if asset["category"] == "Hardware":
+            self._ask_new_text(asset, [("manufacturer", "Manufacturer"), ("model", "Model")], changes)
+            warranty = ask_date(f"Warranty expiry (now: {asset.get('warranty_expiry') or '-'})", required=False)
+            if warranty:
+                changes["warranty_expiry"] = warranty
+        else:
+            self._ask_new_text(asset, [("version", "Version")], changes)
+        updated = lifecycle.update_asset(asset_id, changes, self.actor_id)
+        out(f"  Saved {updated['asset_id']}.")
+
+    def maintenance_menu(self):
+        run_menu("Maintenance", [
+            ("Record maintenance or a repair", self.add_maintenance),
+            ("Update a maintenance record", self.update_maintenance),
+            ("View maintenance history", self.maintenance_history),
+        ])
+
+    def add_maintenance(self):
+        asset_id = pick_asset()
+        status = ask_choice("Status", [s for s in get_args(MaintenanceStatus) if s != "Cancelled"],
+                            default="Scheduled")
+        request = MaintenanceCreateRequest(
+            maintenance_type=ask_choice("Type", list(get_args(MaintenanceType))),
+            description=ask("Description"), status=status,
+            start_date=ask_date("Start date", default="today"),
+            completion_date=ask_date("Completion date", required=status == "Completed"),
+            vendor=ask("Vendor", required=False), cost=ask_float("Cost (GBP)"))
+        record = lifecycle.add_maintenance(asset_id, request, self.actor_id)
+        out(f"  Maintenance {record['maintenance_id']} recorded ({record['status']}).")
+
+    def _history_columns(self):
+        return [("maintenance_id", "ID"), ("maintenance_type", "Type"), ("status", "Status"),
+                ("start_date", "Start"), ("completion_date", "Done"), ("description", "Description")]
+
+    def update_maintenance(self):
+        """Move a maintenance record to its next status."""
+        asset_id = pick_asset()
+        records = lifecycle.get_maintenance_history(asset_id)
+        table(records, self._history_columns(), numbered=True)
+        if not records:
+            return
+        row = ask_int("Record number", minimum=1)
+        if row > len(records):
+            raise ValueError(f"Choose a number from 1 to {len(records)}.")
+        status = ask_choice("New status", ["In Progress", "Completed", "Cancelled"])
+        request = MaintenanceUpdateRequest(status=status,
+                                           completion_date=ask_date("Completion date", required=False),
+                                           notes=ask("Notes", required=False))
+        record = lifecycle.update_maintenance(asset_id, records[row - 1]["maintenance_id"], request, self.actor_id)
+        out(f"  Maintenance {record['maintenance_id']} is now {record['status']}.")
+
+    def maintenance_history(self):
+        table(lifecycle.get_maintenance_history(pick_asset()), self._history_columns())
+
+    def licence_menu(self):
+        run_menu("Software licences", [
+            ("Record a software licence", self.add_licence),
+            ("List licences", self.list_licences),
+            ("Run a compliance check", self.compliance_check),
+            ("View a compliance assessment", self.view_assessment),
+        ])
+
+    @staticmethod
+    def _ask_licence_key():
+        key = raw("Licence key (optional): ", secret=True).strip()
+        if key.lower() in CANCEL_WORDS:
+            raise Back()
+        return key or None
+
+    def add_licence(self):
+        licence_type = ask_choice("Licence type", list(get_args(LicenceType)))
+        request = LicenceCreateRequest(
+            vendor=ask("Vendor"), product=ask("Product"), licence_type=licence_type,
+            entitlements=ask_int("Number of entitlements", required=licence_type != "Site", minimum=0),
+            licence_key=self._ask_licence_key(),
+            expiry_date=ask_date("Expiry date", required=False),
+            purchase_reference=ask("Purchase reference", required=False))
+        licence = lifecycle.create_licence(request, self.actor_id)
+        out(f"  Licence {licence['licence_id']} recorded for {licence['vendor']} {licence['product']}.")
+
+    def _licence_columns(self):
+        return [("licence_id", "Licence"), ("vendor", "Vendor"), ("product", "Product"),
+                ("licence_type", "Type"), ("entitlements", "Seats"), ("expiry_date", "Expires"),
+                ("licence_key_masked", "Key")]
+
+    def list_licences(self):
+        table(lifecycle.list_licences(), self._licence_columns())
+
+    def compliance_check(self):
+        """Run a licence compliance check and show the outcome with its reasons."""
+        licences = lifecycle.list_licences()
+        table(licences, self._licence_columns(), numbered=True)
+        if not licences:
+            return
+        row = ask_int("Licence number", minimum=1)
+        if row > len(licences):
+            raise ValueError(f"Choose a number from 1 to {len(licences)}.")
+        result = lifecycle.run_compliance_check(licences[row - 1]["licence_id"], self.actor_id)
+        details(result, [("assessment_id", "Assessment"), ("outcome", "Outcome"),
+                         ("entitlements", "Entitlements"), ("installations", "Installations"),
+                         ("installation_asset_ids", "Installed on"), ("rationale", "Why")])
+
+    def view_assessment(self):
+        details(lifecycle.get_assessment(ask("Assessment ID (e.g. LCA-...)")))
+
+    def lifecycle_menu(self):
+        run_menu("Asset lifecycle management", [
+            ("Change asset status", self.change_status),
+            ("View asset status history", self.status_history),
+        ])
+
+    def change_status(self):
+        asset_id = pick_asset()
+        status = ask_choice("New status", ["Available", "Under Maintenance"])
+        asset = lifecycle.change_lifecycle_status(asset_id, status, ask("Reason"), self.actor_id)
+        out(f"  {asset_id} is now {asset['status']}.")
+
+    def status_history(self):
+        table(lifecycle.get_status_history(pick_asset()),
+              [("changed_at", "When"), ("previous_status", "From"), ("new_status", "To"),
+               ("reason", "Reason"), ("changed_by", "By"), ("source", "Source")])
