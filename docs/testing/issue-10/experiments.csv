@@ -1,5 +1,0 @@
-Mode/module/metric,Seed,SHA256,Same source as issue/run,Pynguin coverage fraction,Pass,Fail,Xfail,No oracle,Constant checks,Result checks,Exception checks,Killed/decided
-MUTATION_ANALYSIS/services.asset_lifecycle_service/BRANCH,10,fd6cc6babb4727131157fb91a845520a858f766e63c358295b9ba7ea10754148,,0.14225941422594143,11,12,7,30,0,0,0,3/3
-NONE/services.asset_lifecycle_service/BRANCH,10,dbb3da6bca01739f20c8133fcdf4ffb14044e00f6e708087ed7f58391a06a550,,0.14225941422594143,14,0,16,27,0,0,3,
-NONE/services.asset_lifecycle_service/LINE,10,dbb3da6bca01739f20c8133fcdf4ffb14044e00f6e708087ed7f58391a06a550,10/NONE/services.asset_lifecycle_service/BRANCH,0.2932330827067669,14,0,16,27,0,0,3,
-MUTATION_ANALYSIS/services.asset_lifecycle_service/LINE,10,fd6cc6babb4727131157fb91a845520a858f766e63c358295b9ba7ea10754148,10/MUTATION_ANALYSIS/services.asset_lifecycle_service/BRANCH,0.2932330827067669,linked,linked,linked,linked,linked,linked,linked,3/3

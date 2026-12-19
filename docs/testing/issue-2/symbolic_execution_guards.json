@@ -1,32 +1,4 @@
 {
-  "function": "register_asset",
-  "domain": {
-    "request (HW, SW, unsupported)": [
-      0,
-      1,
-      2
-    ],
-    "fixed": [
-      null
-    ]
-  },
-  "variables": "x,y index domain in order",
-  "tree": [
-    {
-      "line": 84,
-      "predicate": "isinstance(request, HardwareRegistrationRequest)",
-      "model": "x == 0",
-      "true": "Hardware",
-      "false": "next"
-    },
-    {
-      "line": 86,
-      "predicate": "isinstance(request, SoftwareRegistrationRequest)",
-      "model": "x == 1",
-      "true": "Software",
-      "false": "TypeError"
-    }
-  ],
   "runs": [
     {
       "origin": "root",

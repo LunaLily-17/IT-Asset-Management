@@ -1,4 +1,0 @@
-id,function,operator,original,replacement,result,detected_by
-1,update_asset,predicate replacement,!= value,== value,KILLED,test_change_detection
-2,update_asset,predicate replacement,if changed,if False,KILLED,test_change_detection
-3,update_asset,predicate replacement,if changed,if True,KILLED,test_change_detection

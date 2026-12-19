@@ -1,32 +1,4 @@
 {
-  "function": "change_lifecycle_status",
-  "domain": {
-    "status": [
-      "Available",
-      "Under Maintenance"
-    ],
-    "target": [
-      "Under Maintenance",
-      "Available"
-    ]
-  },
-  "variables": "x,y index domain in order",
-  "tree": [
-    {
-      "line": 531,
-      "predicate": "not is_transition_allowed(current, new_status)",
-      "model": "x != y",
-      "true": "blocked",
-      "false": "next"
-    },
-    {
-      "line": 534,
-      "predicate": "current == 'Under Maintenance' and _has_work_in_progress(db, asset_id)",
-      "model": "x == 1",
-      "true": "active work",
-      "false": "Under Maintenance"
-    }
-  ],
   "runs": [
     {
       "origin": "root",

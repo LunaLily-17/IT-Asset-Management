@@ -1,3 +1,0 @@
-ID,function,line,operator,predicate,result,detecting symbolic run numbers
-9-G296,_start_maintenance,296,ConditionalOperatorInsertion,asset.get('status') == 'Assigned',KILLED,"[2, 4, 5]"
-9-G298,_start_maintenance,298,ConditionalOperatorInsertion,asset['status'] != 'Under Maintenance',KILLED,[4]

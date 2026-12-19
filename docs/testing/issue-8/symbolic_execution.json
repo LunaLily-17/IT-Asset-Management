@@ -1,33 +1,4 @@
 {
-  "function": "evaluate_compliance",
-  "domain": {
-    "installations": [
-      0,
-      1,
-      2
-    ],
-    "expired": [
-      false,
-      true
-    ]
-  },
-  "variables": "x,y index domain in order",
-  "tree": [
-    {
-      "line": 454,
-      "predicate": "expired and installations > 0",
-      "model": "And(y == 1, x > 0)",
-      "true": "Non-Compliant",
-      "false": "next"
-    },
-    {
-      "line": 456,
-      "predicate": "installations > entitlements",
-      "model": "x > 1",
-      "true": "Non-Compliant",
-      "false": "Compliant"
-    }
-  ],
   "runs": [
     {
       "origin": "root",

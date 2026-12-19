@@ -1,32 +1,4 @@
 {
-  "function": "_start_maintenance",
-  "domain": {
-    "status": [
-      "Available",
-      "Assigned",
-      "Under Maintenance"
-    ],
-    "fixed": [
-      null
-    ]
-  },
-  "variables": "x,y index domain in order",
-  "tree": [
-    {
-      "line": 296,
-      "predicate": "asset.get('status') == 'Assigned'",
-      "model": "x == 1",
-      "true": "Return the asset before starting in-progress maintenance",
-      "false": "next"
-    },
-    {
-      "line": 298,
-      "predicate": "asset['status'] != 'Under Maintenance'",
-      "model": "x != 2",
-      "true": "Under Maintenance",
-      "false": "Under Maintenance"
-    }
-  ],
   "runs": [
     {
       "origin": "root",

@@ -1,33 +1,4 @@
 {
-  "function": "check_disposal_allowed",
-  "domain": {
-    "status": [
-      "Available",
-      "Disposed",
-      "Retired"
-    ],
-    "action": [
-      "Retire",
-      "Dispose"
-    ]
-  },
-  "variables": "x,y index domain in order",
-  "tree": [
-    {
-      "line": 213,
-      "predicate": "status == 'Disposed'",
-      "model": "x == 1",
-      "true": "Asset is already disposed",
-      "false": "next"
-    },
-    {
-      "line": 215,
-      "predicate": "action == 'Retire' and status == 'Retired'",
-      "model": "And(y == 0, x == 2)",
-      "true": "Asset is already retired",
-      "false": null
-    }
-  ],
   "runs": [
     {
       "origin": "root",

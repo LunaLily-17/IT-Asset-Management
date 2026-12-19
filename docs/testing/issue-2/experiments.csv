@@ -1,9 +1,0 @@
-Mode/module/metric,Seed,SHA256,Same source as issue/run,Pynguin coverage fraction,Pass,Fail,Xfail,No oracle,Constant checks,Result checks,Exception checks,Killed/decided
-MUTATION_ANALYSIS/models.asset_request/BRANCH,2,f7df5bb0c0963f125aad55400f7090cd33b1039874d455a50fda2d72fb69624d,,0.36,0,0,30,30,0,0,0,9/9
-MUTATION_ANALYSIS/models.asset_request/LINE,2,f7df5bb0c0963f125aad55400f7090cd33b1039874d455a50fda2d72fb69624d,2/MUTATION_ANALYSIS/models.asset_request/BRANCH,0.8823529411764706,0,0,30,30,0,0,0,9/9
-MUTATION_ANALYSIS/services.asset_service/BRANCH,2,d9aeddfa880c05fd1dcbc217ada2249ae5cf222bbfb2f6b5332f5596fb92a692,,0.17682926829268292,20,0,10,21,0,0,9,2/11
-MUTATION_ANALYSIS/services.asset_service/LINE,2,d9aeddfa880c05fd1dcbc217ada2249ae5cf222bbfb2f6b5332f5596fb92a692,2/MUTATION_ANALYSIS/services.asset_service/BRANCH,0.33098591549295775,20,0,10,21,0,0,9,2/11
-NONE/models.asset_request/BRANCH,2,f7df5bb0c0963f125aad55400f7090cd33b1039874d455a50fda2d72fb69624d,2/MUTATION_ANALYSIS/models.asset_request/BRANCH,0.36,0,0,30,30,0,0,0,
-NONE/models.asset_request/LINE,2,f7df5bb0c0963f125aad55400f7090cd33b1039874d455a50fda2d72fb69624d,2/MUTATION_ANALYSIS/models.asset_request/BRANCH,0.8823529411764706,0,0,30,30,0,0,0,
-NONE/services.asset_service/BRANCH,2,d9aeddfa880c05fd1dcbc217ada2249ae5cf222bbfb2f6b5332f5596fb92a692,2/MUTATION_ANALYSIS/services.asset_service/BRANCH,0.17682926829268292,20,0,10,21,0,0,9,
-NONE/services.asset_service/LINE,2,d9aeddfa880c05fd1dcbc217ada2249ae5cf222bbfb2f6b5332f5596fb92a692,2/MUTATION_ANALYSIS/services.asset_service/BRANCH,0.33098591549295775,20,0,10,21,0,0,9,

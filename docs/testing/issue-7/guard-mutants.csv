@@ -1,7 +1,0 @@
-ID,function,line,operator,predicate,result,detecting symbolic run numbers
-7-G269,update_asset,269,ConditionalOperatorInsertion,asset.get('status') == 'Disposed',KILLED,"[2, 4, 5]"
-7-G274,update_asset,274,ConditionalOperatorInsertion,invalid_fields,KILLED,"[4, 5]"
-7-G277,update_asset,277,ConditionalOperatorInsertion,category == 'Hardware' and asset.get('asset_type') != 'Virtual Machine',SURVIVED,[]
-7-G279,update_asset,279,ConditionalOperatorInsertion,"not changes.get(field, asset.get(field))",KILLED,[5]
-7-G284,update_asset,284,ConditionalOperatorInsertion,asset.get(field) != value,KILLED,[5]
-7-G288,update_asset,288,ConditionalOperatorInsertion,changed,SURVIVED,[]

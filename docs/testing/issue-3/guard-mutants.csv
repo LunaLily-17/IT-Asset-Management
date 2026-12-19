@@ -1,5 +1,0 @@
-ID,function,line,operator,predicate,result,detecting symbolic run numbers
-3-G211,check_disposal_allowed,211,ConditionalOperatorInsertion,has_active_assignment,KILLED,"[2, 4, 5]"
-3-G213,check_disposal_allowed,213,ConditionalOperatorInsertion,status == 'Disposed',KILLED,"[2, 4, 5]"
-3-G215,check_disposal_allowed,215,ConditionalOperatorInsertion,action == 'Retire' and status == 'Retired',KILLED,"[4, 5]"
-3-G217,check_disposal_allowed,217,ConditionalOperatorInsertion,has_open_maintenance,KILLED,[5]

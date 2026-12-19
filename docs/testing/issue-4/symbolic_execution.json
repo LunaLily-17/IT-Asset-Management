@@ -1,33 +1,4 @@
 {
-  "function": "search_assets",
-  "domain": {
-    "asset_id": [
-      null,
-      "HW-1",
-      "HW-2"
-    ],
-    "category": [
-      null,
-      "Software"
-    ]
-  },
-  "variables": "x,y index domain in order",
-  "tree": [
-    {
-      "line": 135,
-      "predicate": "asset_id is not None and record['asset_id'] != asset_id",
-      "model": "x == 2",
-      "true": 0,
-      "false": "next"
-    },
-    {
-      "line": 137,
-      "predicate": "category is not None and record.get('category') != category",
-      "model": "y == 1",
-      "true": 0,
-      "false": 1
-    }
-  ],
   "runs": [
     {
       "origin": "root",

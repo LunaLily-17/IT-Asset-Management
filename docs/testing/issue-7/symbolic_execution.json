@@ -1,32 +1,4 @@
 {
-  "function": "update_asset",
-  "domain": {
-    "status": [
-      "Available",
-      "Disposed"
-    ],
-    "field": [
-      "location",
-      "version"
-    ]
-  },
-  "variables": "x,y index domain in order",
-  "tree": [
-    {
-      "line": 269,
-      "predicate": "asset.get('status') == 'Disposed'",
-      "model": "x == 1",
-      "true": "Disposed assets cannot be edited",
-      "false": "next"
-    },
-    {
-      "line": 274,
-      "predicate": "invalid_fields",
-      "model": "y == 1",
-      "true": "ValueError",
-      "false": "Lab"
-    }
-  ],
   "runs": [
     {
       "origin": "root",

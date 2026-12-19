@@ -1,4 +1,0 @@
-ID,function,line,operator,predicate,result,detecting symbolic run numbers
-10-G526,change_lifecycle_status,526,ConditionalOperatorInsertion,performed_by is None or not str(performed_by).strip(),KILLED,"[2, 4, 5]"
-10-G531,change_lifecycle_status,531,ConditionalOperatorInsertion,"not is_transition_allowed(current, new_status)",KILLED,"[2, 4, 5]"
-10-G534,change_lifecycle_status,534,ConditionalOperatorInsertion,"current == 'Under Maintenance' and _has_work_in_progress(db, asset_id)",KILLED,"[4, 5]"
