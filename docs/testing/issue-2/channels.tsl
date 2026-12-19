@@ -1,0 +1,63 @@
+
+Test Case 1  		<single>
+   Inventory :  New
+
+
+Test Case 2  		<error>
+   Details :  Missing model
+
+
+Test Case 3  		(Key = 1.1.1.1.)
+   Channel    :  Menu
+   Kind       :  Laptop
+   Inventory  :  Other
+   Details    :  Complete
+
+
+Test Case 4  		(Key = 1.1.2.1.)
+   Channel    :  Menu
+   Kind       :  Laptop
+   Inventory  :  Occupied
+   Details    :  Complete
+
+
+Test Case 5  		(Key = 1.2.1.1.)
+   Channel    :  Menu
+   Kind       :  Application
+   Inventory  :  Other
+   Details    :  Complete
+
+
+Test Case 6  		(Key = 1.2.2.1.)
+   Channel    :  Menu
+   Kind       :  Application
+   Inventory  :  Occupied
+   Details    :  Complete
+
+
+Test Case 7  		(Key = 2.1.1.1.)
+   Channel    :  Route
+   Kind       :  Laptop
+   Inventory  :  Other
+   Details    :  Complete
+
+
+Test Case 8  		(Key = 2.1.2.1.)
+   Channel    :  Route
+   Kind       :  Laptop
+   Inventory  :  Occupied
+   Details    :  Complete
+
+
+Test Case 9  		(Key = 2.2.1.1.)
+   Channel    :  Route
+   Kind       :  Application
+   Inventory  :  Other
+   Details    :  Complete
+
+
+Test Case 10 		(Key = 2.2.2.1.)
+   Channel    :  Route
+   Kind       :  Application
+   Inventory  :  Occupied
+   Details    :  Complete

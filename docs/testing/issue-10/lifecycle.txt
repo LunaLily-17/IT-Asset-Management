@@ -1,0 +1,16 @@
+Source:
+    Available.
+    Under Maintenance. [property held]
+    Assigned.
+    Retired.
+    Disposed.
+Work:
+    None.
+    In Progress. [if held]
+Target:
+    Available.
+    Under Maintenance.
+    Assigned.
+    Retired.
+    Disposed.
+    Unknown.

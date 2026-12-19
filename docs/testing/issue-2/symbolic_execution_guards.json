@@ -1,0 +1,113 @@
+{
+  "runs": [
+    {
+      "origin": "root",
+      "prefix": [],
+      "constraints": [],
+      "status": "sat"
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        true
+      ],
+      "constraints": [
+        "(x == 0) == True"
+      ],
+      "status": "sat",
+      "inputs": {
+        "request (HW, SW, unsupported)": 0,
+        "fixed": null
+      },
+      "expected": "Hardware",
+      "observed": "Hardware",
+      "decisions": [
+        true
+      ],
+      "lines": [
+        84,
+        85
+      ]
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        false
+      ],
+      "constraints": [
+        "(x == 0) == False"
+      ],
+      "status": "sat"
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        false,
+        true
+      ],
+      "constraints": [
+        "(x == 0) == False",
+        "(x == 1) == True"
+      ],
+      "status": "sat",
+      "inputs": {
+        "request (HW, SW, unsupported)": 1,
+        "fixed": null
+      },
+      "expected": "Software",
+      "observed": "Software",
+      "decisions": [
+        false,
+        true
+      ],
+      "lines": [
+        84,
+        86,
+        87
+      ]
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        false,
+        false
+      ],
+      "constraints": [
+        "(x == 0) == False",
+        "(x == 1) == False"
+      ],
+      "status": "sat",
+      "inputs": {
+        "request (HW, SW, unsupported)": 2,
+        "fixed": null
+      },
+      "expected": "TypeError",
+      "observed": "TypeError",
+      "decisions": [
+        false,
+        false
+      ],
+      "lines": [
+        84,
+        86,
+        88
+      ]
+    },
+    {
+      "origin": "opposite first guard with fixed seed",
+      "constraints": [
+        "x == 0",
+        "y == 0",
+        "x == 0 != True"
+      ],
+      "status": "unsat"
+    },
+    {
+      "origin": "domain check",
+      "constraints": [
+        "x < 0"
+      ],
+      "status": "unsat"
+    }
+  ]
+}

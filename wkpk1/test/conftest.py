@@ -5,11 +5,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from database import db_json
-from main import app
 
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
+    from main import app
+
     original = copy.deepcopy(db_json.DB)
     monkeypatch.setattr(db_json, "DB_FILE_PATH", tmp_path / "test_itam_db.json")
     with db_json.DB_LOCK:

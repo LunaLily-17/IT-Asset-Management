@@ -1,0 +1,215 @@
+
+Test Case 1  		(Key = 1.1.1.)
+   Source :  Available
+   Work   :  None
+   Target :  Available
+
+
+Test Case 2  		(Key = 1.1.2.)
+   Source :  Available
+   Work   :  None
+   Target :  Under Maintenance
+
+
+Test Case 3  		(Key = 1.1.3.)
+   Source :  Available
+   Work   :  None
+   Target :  Assigned
+
+
+Test Case 4  		(Key = 1.1.4.)
+   Source :  Available
+   Work   :  None
+   Target :  Retired
+
+
+Test Case 5  		(Key = 1.1.5.)
+   Source :  Available
+   Work   :  None
+   Target :  Disposed
+
+
+Test Case 6  		(Key = 1.1.6.)
+   Source :  Available
+   Work   :  None
+   Target :  Unknown
+
+
+Test Case 7  		(Key = 2.1.1.)
+   Source :  Under Maintenance
+   Work   :  None
+   Target :  Available
+
+
+Test Case 8  		(Key = 2.1.2.)
+   Source :  Under Maintenance
+   Work   :  None
+   Target :  Under Maintenance
+
+
+Test Case 9  		(Key = 2.1.3.)
+   Source :  Under Maintenance
+   Work   :  None
+   Target :  Assigned
+
+
+Test Case 10 		(Key = 2.1.4.)
+   Source :  Under Maintenance
+   Work   :  None
+   Target :  Retired
+
+
+Test Case 11 		(Key = 2.1.5.)
+   Source :  Under Maintenance
+   Work   :  None
+   Target :  Disposed
+
+
+Test Case 12 		(Key = 2.1.6.)
+   Source :  Under Maintenance
+   Work   :  None
+   Target :  Unknown
+
+
+Test Case 13 		(Key = 2.2.1.)
+   Source :  Under Maintenance
+   Work   :  In Progress
+   Target :  Available
+
+
+Test Case 14 		(Key = 2.2.2.)
+   Source :  Under Maintenance
+   Work   :  In Progress
+   Target :  Under Maintenance
+
+
+Test Case 15 		(Key = 2.2.3.)
+   Source :  Under Maintenance
+   Work   :  In Progress
+   Target :  Assigned
+
+
+Test Case 16 		(Key = 2.2.4.)
+   Source :  Under Maintenance
+   Work   :  In Progress
+   Target :  Retired
+
+
+Test Case 17 		(Key = 2.2.5.)
+   Source :  Under Maintenance
+   Work   :  In Progress
+   Target :  Disposed
+
+
+Test Case 18 		(Key = 2.2.6.)
+   Source :  Under Maintenance
+   Work   :  In Progress
+   Target :  Unknown
+
+
+Test Case 19 		(Key = 3.1.1.)
+   Source :  Assigned
+   Work   :  None
+   Target :  Available
+
+
+Test Case 20 		(Key = 3.1.2.)
+   Source :  Assigned
+   Work   :  None
+   Target :  Under Maintenance
+
+
+Test Case 21 		(Key = 3.1.3.)
+   Source :  Assigned
+   Work   :  None
+   Target :  Assigned
+
+
+Test Case 22 		(Key = 3.1.4.)
+   Source :  Assigned
+   Work   :  None
+   Target :  Retired
+
+
+Test Case 23 		(Key = 3.1.5.)
+   Source :  Assigned
+   Work   :  None
+   Target :  Disposed
+
+
+Test Case 24 		(Key = 3.1.6.)
+   Source :  Assigned
+   Work   :  None
+   Target :  Unknown
+
+
+Test Case 25 		(Key = 4.1.1.)
+   Source :  Retired
+   Work   :  None
+   Target :  Available
+
+
+Test Case 26 		(Key = 4.1.2.)
+   Source :  Retired
+   Work   :  None
+   Target :  Under Maintenance
+
+
+Test Case 27 		(Key = 4.1.3.)
+   Source :  Retired
+   Work   :  None
+   Target :  Assigned
+
+
+Test Case 28 		(Key = 4.1.4.)
+   Source :  Retired
+   Work   :  None
+   Target :  Retired
+
+
+Test Case 29 		(Key = 4.1.5.)
+   Source :  Retired
+   Work   :  None
+   Target :  Disposed
+
+
+Test Case 30 		(Key = 4.1.6.)
+   Source :  Retired
+   Work   :  None
+   Target :  Unknown
+
+
+Test Case 31 		(Key = 5.1.1.)
+   Source :  Disposed
+   Work   :  None
+   Target :  Available
+
+
+Test Case 32 		(Key = 5.1.2.)
+   Source :  Disposed
+   Work   :  None
+   Target :  Under Maintenance
+
+
+Test Case 33 		(Key = 5.1.3.)
+   Source :  Disposed
+   Work   :  None
+   Target :  Assigned
+
+
+Test Case 34 		(Key = 5.1.4.)
+   Source :  Disposed
+   Work   :  None
+   Target :  Retired
+
+
+Test Case 35 		(Key = 5.1.5.)
+   Source :  Disposed
+   Work   :  None
+   Target :  Disposed
+
+
+Test Case 36 		(Key = 5.1.6.)
+   Source :  Disposed
+   Work   :  None
+   Target :  Unknown

@@ -1,0 +1,116 @@
+{
+  "runs": [
+    {
+      "origin": "root",
+      "prefix": [],
+      "constraints": [],
+      "status": "sat"
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        true
+      ],
+      "constraints": [
+        "(x == 1) == True"
+      ],
+      "status": "sat",
+      "inputs": {
+        "status": "Disposed",
+        "action": "Retire"
+      },
+      "expected": "Asset is already disposed",
+      "observed": "Asset is already disposed",
+      "decisions": [
+        true
+      ],
+      "lines": [
+        211,
+        213,
+        214
+      ]
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        false
+      ],
+      "constraints": [
+        "(x == 1) == False"
+      ],
+      "status": "sat"
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        false,
+        true
+      ],
+      "constraints": [
+        "(x == 1) == False",
+        "And(y == 0, x == 2) == True"
+      ],
+      "status": "sat",
+      "inputs": {
+        "status": "Retired",
+        "action": "Retire"
+      },
+      "expected": "Asset is already retired",
+      "observed": "Asset is already retired",
+      "decisions": [
+        false,
+        true
+      ],
+      "lines": [
+        211,
+        213,
+        215,
+        216
+      ]
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        false,
+        false
+      ],
+      "constraints": [
+        "(x == 1) == False",
+        "And(y == 0, x == 2) == False"
+      ],
+      "status": "sat",
+      "inputs": {
+        "status": "Available",
+        "action": "Dispose"
+      },
+      "expected": null,
+      "observed": null,
+      "decisions": [
+        false,
+        false
+      ],
+      "lines": [
+        211,
+        213,
+        215,
+        217
+      ]
+    },
+    {
+      "origin": "opposite first guard with fixed seed",
+      "constraints": [
+        "x == 0",
+        "y == 0",
+        "x == 1 != False"
+      ],
+      "status": "unsat"
+    },
+    {
+      "origin": "domain check",
+      "constraints": [
+        "x < 0"
+      ],
+      "status": "unsat"
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+
+Test Case 1  		<error>  (follows [if])
+   Approval :  Missing
+
+
+Test Case 2  		<error>  (follows [if])
+   Method :  Missing
+
+
+Test Case 3  		<error>  (follows [if])
+   Evidence :  Missing
+
+
+Test Case 4  		(Key = 1.1.1.1.1.)
+   Action      :  Retire
+   Approval    :  Present
+   Method      :  Recycled
+   Evidence    :  Certificate
+   Eligibility :  Free
+
+
+Test Case 5  		(Key = 1.1.1.1.2.)
+   Action      :  Retire
+   Approval    :  Present
+   Method      :  Recycled
+   Evidence    :  Certificate
+   Eligibility :  Assigned
+
+
+Test Case 6  		(Key = 1.1.1.1.3.)
+   Action      :  Retire
+   Approval    :  Present
+   Method      :  Recycled
+   Evidence    :  Certificate
+   Eligibility :  Scheduled
+
+
+Test Case 7  		(Key = 1.1.1.1.4.)
+   Action      :  Retire
+   Approval    :  Present
+   Method      :  Recycled
+   Evidence    :  Certificate
+   Eligibility :  Retired
+
+
+Test Case 8  		(Key = 1.1.1.1.5.)
+   Action      :  Retire
+   Approval    :  Present
+   Method      :  Recycled
+   Evidence    :  Certificate
+   Eligibility :  Disposed
+
+
+Test Case 9  		(Key = 2.1.1.1.1.)
+   Action      :  Dispose
+   Approval    :  Present
+   Method      :  Recycled
+   Evidence    :  Certificate
+   Eligibility :  Free
+
+
+Test Case 10 		(Key = 2.1.1.1.2.)
+   Action      :  Dispose
+   Approval    :  Present
+   Method      :  Recycled
+   Evidence    :  Certificate
+   Eligibility :  Assigned
+
+
+Test Case 11 		(Key = 2.1.1.1.3.)
+   Action      :  Dispose
+   Approval    :  Present
+   Method      :  Recycled
+   Evidence    :  Certificate
+   Eligibility :  Scheduled
+
+
+Test Case 12 		(Key = 2.1.1.1.4.)
+   Action      :  Dispose
+   Approval    :  Present
+   Method      :  Recycled
+   Evidence    :  Certificate
+   Eligibility :  Retired
+
+
+Test Case 13 		(Key = 2.1.1.1.5.)
+   Action      :  Dispose
+   Approval    :  Present
+   Method      :  Recycled
+   Evidence    :  Certificate
+   Eligibility :  Disposed

@@ -1,5 +1,6 @@
 from uuid import uuid4
 from database import db_json
+from services import audit_service
 from models.asset_request import HardwareRegistrationRequest, SoftwareRegistrationRequest
 from models.asset_schema import HardwareAsset, SoftwareAsset
 from copy import deepcopy
@@ -24,7 +25,18 @@ def _generate_asset_id(prefix: str, collection: dict) -> str:
             return candidate
 
 
-def register_hardware(request: HardwareRegistrationRequest) -> dict:
+def _save_registration(collection: dict, record: dict, performed_by: str | int | None) -> dict:
+    entry = audit_service.new_audit_entry(
+        "ASSET_REGISTERED", performed_by, asset_id=record["asset_id"],
+        category=record["category"], timestamp=record["created_at"],
+    )
+    with db_json.transaction() as db:
+        collection[record["asset_id"]] = record
+        db["audit_logs"][entry["audit_id"]] = entry
+    return record
+
+
+def register_hardware(request: HardwareRegistrationRequest, performed_by: str | int | None = None) -> dict:
     with db_json.DB_LOCK:
         collection = db_json.DB["hardware_assets"]
         identifiers = {
@@ -46,16 +58,10 @@ def register_hardware(request: HardwareRegistrationRequest) -> dict:
             asset_id=asset_id,
             **request.model_dump(),
         ).to_dict()
-        collection[asset_id] = record
-        try:
-            db_json.save_db()
-        except Exception:
-            collection.pop(asset_id, None)
-            raise
-        return record
+        return _save_registration(collection, record, performed_by)
 
 
-def register_software(request: SoftwareRegistrationRequest) -> dict:
+def register_software(request: SoftwareRegistrationRequest, performed_by: str | int | None = None) -> dict:
     with db_json.DB_LOCK:
         collection = db_json.DB["software_assets"]
         installation_id = _normalise(request.installation_id)
@@ -68,40 +74,38 @@ def register_software(request: SoftwareRegistrationRequest) -> dict:
             asset_id=asset_id,
             **request.model_dump(),
         ).to_dict()
-        collection[asset_id] = record
-        try:
-            db_json.save_db()
-        except Exception:
-            collection.pop(asset_id, None)
-            raise
-        return record
+        return _save_registration(collection, record, performed_by)
 
 
-def register_asset(request: HardwareRegistrationRequest | SoftwareRegistrationRequest) -> dict:
+def register_asset(
+    request: HardwareRegistrationRequest | SoftwareRegistrationRequest,
+    performed_by: str | int | None = None,
+) -> dict:
     if isinstance(request, HardwareRegistrationRequest):
-        return register_hardware(request)
+        return register_hardware(request, performed_by)
     if isinstance(request, SoftwareRegistrationRequest):
-        return register_software(request)
+        return register_software(request, performed_by)
     raise TypeError("Unsupported asset request")
 
 
 def get_asset(asset_id: str) -> dict | None:
     with db_json.DB_LOCK:
         if asset_id.startswith("HW-"):
-            return db_json.DB["hardware_assets"].get(asset_id)
+            return deepcopy(db_json.DB["hardware_assets"].get(asset_id))
         if asset_id.startswith("SW-"):
-            return db_json.DB["software_assets"].get(asset_id)
+            return deepcopy(db_json.DB["software_assets"].get(asset_id))
         return None
 
 
 def list_assets(category: str | None = None) -> list[dict]:
+    """Return detached inventory records for internal callers."""
     with db_json.DB_LOCK:
+        collections = ("hardware_assets", "software_assets")
         if category == "Hardware":
-            return list(db_json.DB["hardware_assets"].values())
-        if category == "Software":
-            return list(db_json.DB["software_assets"].values())
-        return list(db_json.DB["hardware_assets"].values()) + list(db_json.DB["software_assets"].values())
-
+            collections = ("hardware_assets",)
+        elif category == "Software":
+            collections = ("software_assets",)
+        return [deepcopy(item) for name in collections for item in db_json.DB[name].values()]
 
 
 def search_assets(
@@ -114,9 +118,11 @@ def search_assets(
     search: str | None = None,
     limit: int = 50,
     offset: int = 0,
+    asset_id: str | None = None,
 ) -> tuple[list[dict], int]:
     """AND filters; case-insensitive substring text matching; sorted, paginated snapshot.
 
+    Asset ID and category are exact. Status ignores case.
     manufacturer/model apply only to hardware. The free-text search covers
     non-secret inventory metadata and identifiers in both asset categories.
     No mutation and no calls to save_db occur here.
@@ -124,15 +130,10 @@ def search_assets(
     def contains(value: object, needle: str | None) -> bool:
         return needle is None or needle.casefold() in str(value or "").casefold()
 
-    with db_json.DB_LOCK:
-        records = [
-            record.copy()  # never expose mutable DB dictionaries
-            for collection_name in ("hardware_assets", "software_assets")
-            for record in db_json.DB[collection_name].values()
-        ]
-
     matches: list[dict] = []
-    for record in records:
+    for record in list_assets():
+        if asset_id is not None and record["asset_id"] != asset_id:
+            continue
         if category is not None and record.get("category") != category:
             continue
         if status is not None and str(record.get("status", "")).casefold() != status.casefold():

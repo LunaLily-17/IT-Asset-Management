@@ -1,0 +1,16 @@
+Parameters:
+    Inventory:
+        Empty. [single]
+        Mixed. [property Data]
+    Category:
+        Any.
+        Hardware.
+        Software.
+        Invalid. [error]
+    Location:
+        Omitted.
+        North. [if Data]
+    Page:
+        First.
+        Second.
+        Invalid. [error]
