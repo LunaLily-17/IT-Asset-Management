@@ -9,3 +9,11 @@ class Requirements(Update):
             self.assertIsNone(life.update_asset(self.vm, {field: None}, "42")[field])
             self.reject(self.sw, {field: None})
         self.assertEqual(life.update_asset(self.hw, {"supplier": "A"}, "42")["model"], "Latitude")
+
+
+    def test_physical_field_guard_stops_at_first_missing_value(self):
+        for fields, message in [({"manufacturer":None,"model":None},"manufacturer"),
+                                ({"manufacturer":"Maker","model":None},"model")]:
+            with self.assertRaisesRegex(ValueError,message):
+                life.update_asset(self.hw, fields, "42")
+        self.assertFalse(self.events())

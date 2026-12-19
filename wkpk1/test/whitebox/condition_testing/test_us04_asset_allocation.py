@@ -4,6 +4,9 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from unittest.mock import patch
 
+import pytest
+
+from wkpk1.test.custody import assign, inventory, unchanged, check_holder
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -73,3 +76,47 @@ class AllocationGuards(Registration):
         )
         self.assertEqual(db_json.DB, before)
         self.assertEqual(db_json.load_db(), before)
+
+
+# OR short-circuits from left to right. Each row changes one blocking fact.
+@pytest.mark.parametrize("guard", ["status", "employee", "active", "none"])
+def test_availability_terms(inventory, guard):
+    key = inventory["Software"]
+    asset = service.find_assignment_asset(key)
+    if guard == "status":
+        asset["status"] = "Under Maintenance"
+    elif guard == "employee":
+        asset["assigned_employee_id"] = "E2"
+    elif guard == "active":
+        db_json.DB["asset_assignments"]["prior"] = {"asset_id": key, "status": "Active"}
+    db_json.save_db()
+    if guard == "none":
+        assign(key)
+        check_holder(key, "E1", "ASSET_ASSIGNED")
+    else:
+        with unchanged(service.AssetAssignmentConflict):
+            assign(key)
+
+
+@pytest.mark.parametrize("actor", [None, "", "   "])
+def test_absent_or_stripped_actor(inventory, actor):
+    with unchanged(PermissionError):
+        assign(inventory["Hardware"], actor=actor)
+
+
+def test_optional_assignment_date_and_required_employee(inventory):
+    """Blank employee repeats, blank date defaults, blank due date stays absent."""
+    from wkpk1.test.custody import menu_session
+
+    key = inventory["Hardware"]
+    before = datetime.now(timezone.utc).date()
+    text = menu_session(["1", key, "", "E1", "", "", "", "", "2", key])
+    assert "This field is required" in text
+    check_holder(key, "E1", "ASSET_ASSIGNED")
+    row = service.get_current_asset_assignment(key)
+    assert (
+        before.isoformat()
+        <= row["assignment_date"]
+        <= datetime.now(timezone.utc).date().isoformat()
+    )
+    assert row["due_date"] is None

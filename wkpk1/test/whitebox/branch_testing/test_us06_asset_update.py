@@ -104,3 +104,20 @@ class Failures(Update):
         db_json.load_db()
         event, = self.events()
         self.assertEqual(event["changes"], {"version": {"old": "1", "new": "2"}})
+
+
+    def test_exit_after_cancelled_selection(self):
+        from terminal.ui import ask_date, table
+        output = StringIO()
+        with redirect_stdout(output), patch("builtins.input",side_effect=["9","b","x"]), self.assertRaises(ExitApp):
+            AssetManagerMenu({"user_id":"42","full_name":"Manager"},None).run()
+        self.assertIn("Cancelled",output.getvalue())
+        with patch("builtins.input",return_value=""):
+            self.assertEqual(ask_date("Purchase date",default="2024-02-29").isoformat(),"2024-02-29")
+        with redirect_stdout(output):
+            table([{"fields":["model","title"],"saved":False,"note":"X"*35}],
+                  [("fields","Fields"),("saved","Saved"),("note","Note")])
+        self.assertIn("model, title",output.getvalue())
+        self.assertIn("no",output.getvalue())
+        self.assertIn("X"*29+"…",output.getvalue())
+        self.assertFalse(self.events())

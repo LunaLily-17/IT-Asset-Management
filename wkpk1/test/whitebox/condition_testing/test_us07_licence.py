@@ -26,3 +26,16 @@ class TruthTable(TestCase):
             actual, reasons = life.evaluate_compliance(seats, count, expired, conflict, kind)
             self.assertEqual(actual, outcome)
             self.assertIn(reason, reasons[0])
+
+
+    def test_product_conjunction_stops_on_vendor_mismatch(self):
+        class Observed(dict):
+            def get(self, field, default=None):
+                reads.append(field)
+                return super().get(field,default)
+        licence = {"vendor":"Vendor","product":"Editor"}
+        for vendor,product,expected in [("Other","Editor",False),("Vendor","Other",False),
+                                        ("vendor","EDITOR",True)]:
+            reads = []
+            self.assertEqual(life._same_product(Observed(vendor=vendor,product=product),licence),expected)
+            self.assertEqual(reads,["vendor"] if vendor=="Other" else ["vendor","product"])

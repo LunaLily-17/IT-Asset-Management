@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from database.seed import seed
+from wkpk1.test.custody import assign, inventory, unchanged
 from routes.asset import get_current_asset_manager, router
 from terminal.asset_manager import AssetManagerMenu
 from terminal.ui import Logout
@@ -89,3 +90,16 @@ class Allocation(Registration):
         self.assertEqual(result.status_code, 201)
         self.reject(self.sw, "E1", 409)
         self.reject(self.sw, "E2", 409)
+
+
+# Service partitions outside the API: unknown asset, unassigned asset and live custody.
+def test_current_assignment_classes(inventory):
+    key = inventory["Software"]
+    for candidate in ("missing", key):
+        with unchanged(service.AssetAssignmentNotFound):
+            service.get_current_asset_assignment(candidate)
+    row = assign(key)
+    snapshot = service.get_current_asset_assignment(key)
+    snapshot["employee_id"] = "edited"
+    assert service.get_current_asset_assignment(key) == row
+    assert db_json.load_db()["asset_assignments"][row["assignment_id"]] == row

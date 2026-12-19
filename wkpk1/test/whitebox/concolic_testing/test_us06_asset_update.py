@@ -31,3 +31,13 @@ class ConcolicEdits(Update):
                 solver.pop()
                 solver.add(symbol == outcome)
         self.assertEqual(seen, {(False,), (True, False), (True, True)})
+
+
+import unittest
+
+
+class GuardTree(unittest.TestCase):
+    def test_observed_guard_tree(self):
+        from wkpk1.test.whitebox.paths import explore
+
+        explore(self, 7, "concolic_testing")

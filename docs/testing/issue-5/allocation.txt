@@ -1,0 +1,15 @@
+Parameters:
+    Asset:
+        Hardware.
+        Software.
+        Missing. [error]
+    Holder:
+        Free. [property free]
+        Assigned. [property taken]
+    Employee:
+        Active.
+        Inactive. [if free]
+        Unknown. [if free]
+    Due:
+        Same day.
+        Later. [if free]

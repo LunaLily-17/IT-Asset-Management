@@ -35,3 +35,14 @@ class History(Lifecycle):
         self.move(HELD)
         self.move(AVAILABLE)
         self.assertEqual(self.status(), AVAILABLE)
+
+
+    def test_unrelated_records_and_first_matching_work(self):
+        rows = db_json.DB["maintenance_records"]
+        self.assertFalse(life._has_work_in_progress(db_json.DB,self.key))
+        for size in (1,2,4):
+            rows[str(size)] = {"asset_id":self.other,"status":"In Progress"}
+            self.assertFalse(life._has_work_in_progress(db_json.DB,self.key))
+        rows["match"]={"asset_id":self.key,"status":"In Progress"}
+        rows["unread"]={}
+        self.assertTrue(life._has_work_in_progress(db_json.DB,self.key))

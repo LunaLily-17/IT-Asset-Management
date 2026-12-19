@@ -42,3 +42,13 @@ class StartPaths(Maintenance):
                 solver.pop()
                 solver.add(predicate == outcome)
         self.assertEqual(seen, {(False, False), (False, True), (True, False)})
+
+
+import unittest
+
+
+class GuardTree(unittest.TestCase):
+    def test_observed_guard_tree(self):
+        from wkpk1.test.whitebox.paths import explore
+
+        explore(self, 9, "concolic_testing")

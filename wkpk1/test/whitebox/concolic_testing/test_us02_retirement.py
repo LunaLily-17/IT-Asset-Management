@@ -46,3 +46,13 @@ class Concolic(TestCase):
                 pending.extend(path[:i] + [z3.Not(term)] for i, term in enumerate(path))
         self.assertEqual(len(outcomes), 5)
         self.assertEqual(len(seen), 7)
+
+
+import unittest
+
+
+class GuardTree(unittest.TestCase):
+    def test_observed_guard_tree(self):
+        from wkpk1.test.whitebox.paths import explore
+
+        explore(self, 3, "concolic_testing")

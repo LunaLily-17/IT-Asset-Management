@@ -111,7 +111,7 @@ def collect():
             PROBLEMS.append(line.split(" (/", 1)[0][:200])
     if "get_employee_return_information" in result.stdout:
         PROBLEMS.append(
-            "[Employee API blocker and reproduction](employee_api_collection_blocker.md)"
+            "[Employee API blocker and reproduction in the original report](regression.zip)"
         )
     if result.returncode:
         PROBLEMS.append(

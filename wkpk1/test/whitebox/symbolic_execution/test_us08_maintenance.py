@@ -22,3 +22,13 @@ class Availability(Maintenance):
                 self.change(remaining, "Completed")
             solver.add(Or(other_active != other, cancel != cancelled))
         self.assertEqual(len(seen), 4)
+
+
+import unittest
+
+
+class GuardTree(unittest.TestCase):
+    def test_observed_guard_tree(self):
+        from wkpk1.test.whitebox.paths import explore
+
+        explore(self, 9, "symbolic_execution")

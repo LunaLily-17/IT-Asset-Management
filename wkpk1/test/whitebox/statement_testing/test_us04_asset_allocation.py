@@ -6,6 +6,9 @@ from io import StringIO
 import os
 from unittest.mock import patch
 
+import pytest
+
+from wkpk1.test.custody import ACTOR, assign, check_holder, inventory, unchanged
 from database.seed import seed
 from terminal.asset_manager import AssetManagerMenu
 from terminal.ui import ExitApp
@@ -101,3 +104,67 @@ class AllocationRecovery(Registration):
         self.assertIn("storage full", text)
         self.assertEqual(db_json.DB, before)
         self.assertEqual(db_json.load_db(), before)
+
+
+def test_successful_terminal_lookup_and_assignment(inventory, monkeypatch, capsys):
+    from terminal.ui import Logout
+
+    key = inventory["Hardware"]
+    answers = [
+        "6",
+        "1",
+        key,
+        "E1",
+        "2024-02-29",
+        "2024-03-02",
+        "Good",
+        "new loan",
+        "2",
+        "1",
+        "0",
+        "0",
+    ]
+    monkeypatch.setattr("builtins.input", lambda prompt: answers.pop(0))
+    with pytest.raises(Logout):
+        AssetManagerMenu({"full_name": "Manager", "user_id": ACTOR}, None).run()
+    entry = check_holder(key, "E1", "ASSET_ASSIGNED")
+    text = capsys.readouterr().out
+    assert entry["assignment_id"] in text and "new loan" in text
+    assert service.get_current_asset_assignment(key)["due_date"] == "2024-03-02"
+    with unchanged(service.AssetAssignmentConflict):
+        assign(key, "E2")
+    with unchanged(service.AssetAssignmentNotFound):
+        service.get_current_asset_assignment("unknown")
+
+
+def test_assignment_display_long_values(capsys):
+    from terminal.ui import details
+
+    details(
+        {"notes": ["a" * 40, "b" * 40], "active": True, "tags": ["a", "b"], "location": "x" * 90},
+        title="Assignment details",
+    )
+    text = capsys.readouterr().out
+    assert "Assignment details" in text and "yes" in text and "a, b" in text
+    assert "x" * 79 + "…" in text and "- " + "b" * 40 in text
+
+
+def test_existing_software_loan_read_through_api(inventory):
+    """An unauthorised lookup cannot change a persisted assignment."""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from routes.asset import router
+
+    app = FastAPI()
+    app.include_router(router)
+    key = inventory["Software"]
+    loan = assign(key)
+    disk = db_json.DB_FILE_PATH.read_bytes()
+    with TestClient(app) as client:
+        url = f"/assets/{key}/assignment"
+        assert client.get(url).status_code == 401
+        client.app_state["user"] = {"role": "Employee", "user_id": "3"}
+        assert client.get(url).status_code == 403
+        client.app_state["user"] = {"role": "Asset Manager", "user_id": ACTOR}
+        assert client.get(url).json()["assignment_id"] == loan["assignment_id"]
+    assert db_json.DB_FILE_PATH.read_bytes() == disk

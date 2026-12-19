@@ -1,0 +1,14 @@
+Category:
+    Physical.
+    Virtual.
+    Software.
+Field:
+    title.
+    supplier.
+    manufacturer.
+    version.
+    status. [property protected]
+Value:
+    Text.
+    Clear. [if !protected]
+    Blank. [if !protected]

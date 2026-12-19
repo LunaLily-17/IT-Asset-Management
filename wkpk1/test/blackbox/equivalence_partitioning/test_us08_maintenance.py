@@ -54,3 +54,19 @@ class Records(Maintenance):
             self.assertEqual(event["asset_id"], self.key)
             self.assertIsNotNone(datetime.fromisoformat(event["timestamp"]).tzinfo)
         self.assertEqual(self.status(), "Available")
+
+
+from wkpk1.test.maintenance import db_json, life, service
+
+
+class IndependentHold(Maintenance):
+    def test_manual_hold_with_two_repairs(self):
+        life.change_lifecycle_status(self.key,"Under Maintenance","Separate inspection","42")
+        first, second = self.add("In Progress"),self.add("In Progress")
+        self.change(first,"Completed")
+        self.assertEqual(self.status(),"Under Maintenance")
+        self.change(second,"Cancelled")
+        db_json.load_db()
+        history = life.get_status_history(self.key)
+        self.assertEqual((self.status(),history[-1]["reason"]),("Under Maintenance","Separate inspection"))
+        self.reject(service.AssetAssignmentConflict,service.assign_asset,self.key,self.assignment,"42")

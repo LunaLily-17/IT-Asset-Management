@@ -29,3 +29,13 @@ class Symbolic(TestCase):
             self.assertEqual(solver.check(guard), z3.sat)
             self.assertIn(message, replay(solver.model(), bits))
             solver.add(z3.Not(guard))
+
+
+import unittest
+
+
+class GuardTree(unittest.TestCase):
+    def test_observed_guard_tree(self):
+        from wkpk1.test.whitebox.paths import explore
+
+        explore(self, 3, "symbolic_execution")

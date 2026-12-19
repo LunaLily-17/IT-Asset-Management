@@ -48,3 +48,34 @@ class EditClasses(Update):
         db_json.load_db()
         self.assertEqual(result, before | {"location": "Lab", "updated_at": result["updated_at"]})
         self.assertEqual(service.find_active_assignment(self.hw), assignment)
+
+
+from copy import deepcopy
+
+
+class ActorIdentity(Update):
+    def check_actor(self, actor):
+        before = deepcopy(db_json.DB)
+        disk = db_json.DB_FILE_PATH.read_bytes()
+        try:
+            life.update_asset(self.hw, {"title":"Unattributed edit"}, actor)
+        except PermissionError:
+            rejected = True
+        else:
+            rejected = False
+        checks = {
+            "rejected":rejected,
+            "inventory unchanged":db_json.DB["hardware_assets"] == before["hardware_assets"],
+            "audit unchanged":db_json.DB["audit_logs"] == before["audit_logs"],
+            "disk unchanged":db_json.DB_FILE_PATH.read_bytes() == disk,
+        }
+        self.assertEqual(checks, dict.fromkeys(checks, True))
+
+    def test_missing_actor(self):
+        self.check_actor(None)
+
+    def test_empty_actor(self):
+        self.check_actor("")
+
+    def test_whitespace_actor(self):
+        self.check_actor("  ")

@@ -155,3 +155,31 @@ class Edges(Registration):
         self.assertEqual(asset["purchase_date"], date.today().isoformat())
         self.assertEqual(asset["cost"], 0)
         self.assertEqual(len(db["audit_logs"]), 1)
+
+
+class MenuRecovery(Registration):
+    def test_unknown_prefix(self):
+        """US01-BR-007 #2 branch get_asset • unknown prefixes cannot resolve a record."""
+        self.assertIsNone(service.get_asset("UNKNOWN-1"))
+
+    def test_interactive_eof(self):
+        """US01-BR-008 #2 branch run_menu • EOF during hardware registration must not save."""
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from terminal.asset_manager import AssetManagerMenu
+        from terminal.ui import ExitApp
+        stream = StringIO("bad\n1\n")
+        stream.isatty = lambda: True
+        output = StringIO()
+        with patch("sys.stdin",stream),redirect_stdout(output),self.assertRaises(ExitApp):
+            AssetManagerMenu({"user_id":"42","full_name":"Manager"},None).run()
+        self.assertIn("Please enter a number",output.getvalue())
+        self.assertFalse(any(db_json.load_db().values()))
+
+    def test_date_default_and_exit(self):
+        """US01-BR-009 #2 branch ask_date • valid explicit default, then exit."""
+        from terminal.ui import ask_date, run_menu, ExitApp
+        with patch("builtins.input",side_effect=["","x"]):
+            self.assertEqual(str(ask_date("Purchase",default="2024-02-29")),"2024-02-29")
+            with self.assertRaises(ExitApp):
+                run_menu("Registration",[])

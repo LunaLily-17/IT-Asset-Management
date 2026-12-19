@@ -95,3 +95,13 @@ class Symbolic(Registration):
         from wkpk1.test.whitebox.helper_paths import explore
 
         explore(self, concolic=False)
+
+
+import unittest
+
+
+class GuardTree(unittest.TestCase):
+    def test_observed_guard_tree(self):
+        from wkpk1.test.whitebox.paths import explore
+
+        explore(self, 2, "symbolic_execution")

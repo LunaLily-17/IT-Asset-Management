@@ -1,0 +1,19 @@
+Type:
+    Per Device. [property device]
+    Per User. [property user]
+    Site. [property unlimited]
+    Subscription.
+Seats:
+    One.
+    Zero. [if !unlimited]
+    Unknown. [if !unlimited]
+Installations:
+    Match.
+    Other. [if !user]
+    Same employee. [if user]
+    Different employees. [if user]
+    Unassigned. [if user]
+Terms:
+    Valid.
+    Expired.
+    Conflict.

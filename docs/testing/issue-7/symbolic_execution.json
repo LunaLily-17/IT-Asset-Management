@@ -1,0 +1,144 @@
+{
+  "runs": [
+    {
+      "origin": "root",
+      "prefix": [],
+      "constraints": [],
+      "status": "sat"
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        true
+      ],
+      "constraints": [
+        "(x == 1) == True"
+      ],
+      "status": "sat",
+      "inputs": {
+        "status": "Disposed",
+        "field": "location"
+      },
+      "expected": "Disposed assets cannot be edited",
+      "observed": "Disposed assets cannot be edited",
+      "decisions": [
+        true
+      ],
+      "lines": [
+        266,
+        267,
+        268,
+        269,
+        270,
+        267
+      ]
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        false
+      ],
+      "constraints": [
+        "(x == 1) == False"
+      ],
+      "status": "sat"
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        false,
+        true
+      ],
+      "constraints": [
+        "(x == 1) == False",
+        "(y == 1) == True"
+      ],
+      "status": "sat",
+      "inputs": {
+        "status": "Available",
+        "field": "version"
+      },
+      "expected": "ValueError",
+      "observed": "ValueError",
+      "decisions": [
+        false,
+        true
+      ],
+      "lines": [
+        266,
+        267,
+        268,
+        269,
+        272,
+        273,
+        274,
+        275,
+        267
+      ]
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        false,
+        false
+      ],
+      "constraints": [
+        "(x == 1) == False",
+        "(y == 1) == False"
+      ],
+      "status": "sat",
+      "inputs": {
+        "status": "Available",
+        "field": "location"
+      },
+      "expected": "Lab",
+      "observed": "Lab",
+      "decisions": [
+        false,
+        false
+      ],
+      "lines": [
+        266,
+        267,
+        268,
+        269,
+        272,
+        273,
+        274,
+        277,
+        278,
+        279,
+        278,
+        279,
+        278,
+        282,
+        283,
+        284,
+        285,
+        286,
+        283,
+        288,
+        289,
+        290,
+        291,
+        267
+      ]
+    },
+    {
+      "origin": "opposite first guard with fixed seed",
+      "constraints": [
+        "x == 0",
+        "y == 0",
+        "x == 1 != False"
+      ],
+      "status": "unsat"
+    },
+    {
+      "origin": "domain check",
+      "constraints": [
+        "x < 0"
+      ],
+      "status": "unsat"
+    }
+  ]
+}
