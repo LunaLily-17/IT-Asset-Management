@@ -23,6 +23,9 @@ COLLECTIONS = (
     "role_permissions",
     "asset_categories",
     "audit_logs",
+    "employee_requests",
+    "asset_acknowledgements",
+    "asset_condition_feedback",
 )
 
 DB: dict[str, dict] = {name: {} for name in COLLECTIONS}

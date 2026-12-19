@@ -4,7 +4,7 @@
 
 The **IT Asset Management System** is a Python terminal application for managing IT assets, assigning assets to employees, system administration and auditing.
 
-The application is run from the command line with `python cli.py`. Users log in with a username and password and see a menu based on their role.
+The application is run from the command line with `python cli.py`. Users log in with a username and password and see a menu based on their role. Employee requests are stored in the JSON database and can be reviewed by the Asset Manager from the Employee requests menu.
 
 The code is split into separate layers (terminal menus, services, models and data access) to keep it organised, maintainable and easy to test.
 
@@ -28,7 +28,7 @@ The system has four user roles.
 | User Role | Assigned Team Member | Responsibilities |
 |---|---|---|
 | Asset Manager | Win | Manage IT asset records, assign and return assets, and maintain lifecycle and disposal information. |
-| Employee | Franklin | View assigned assets, acknowledge asset assignments and provide information about asset returns. |
+| Employee | Franklin | View assigned IT assets and details, raise support and replacement requests, acknowledge receipt, report lost or stolen assets, request temporary loans, request returns, and submit condition feedback. |
 | Auditor | Rohit | Review asset records, check compliance requirements, identify discrepancies and prepare audits. |
 | System Administrator | Tino | Manage user accounts, roles and permissions, login, and system configuration. |
 
@@ -44,5 +44,5 @@ python cli.py
 ## 5. Running the Tests
 
 ```
-python -m pytest tests/test_user_service.py tests/whitebox tests/cli
+python -m pytest tests/test_employees.py tests/cli tests/whitebox tests/test_user_service.py
 ```

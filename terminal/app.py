@@ -11,12 +11,14 @@ from services.user_service import UserService
 from .admin import AdminMenu
 from .asset_manager import AssetManagerMenu
 from .auditor import AuditorMenu
+from .employee import EmployeeMenu
 from .ui import EXIT_WORDS, ExitApp, Logout, out, raw
 
 MENUS = {
     "System Administrator": AdminMenu,
     "Asset Manager": AssetManagerMenu,
     "Auditor": AuditorMenu,
+    "Employee": EmployeeMenu,
 }
 
 BANNER = r"""

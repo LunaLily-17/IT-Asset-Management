@@ -14,6 +14,7 @@ from models.asset_request import (
 )
 from services import asset_lifecycle_service as lifecycle
 from services import asset_service
+from services import employee_service
 
 from .ui import (
     CANCEL_WORDS, Back, ask, ask_choice, ask_date, ask_float, ask_int, ask_list, ask_yes_no,
@@ -89,6 +90,7 @@ class AssetManagerMenu:
             ("Maintenance and repairs", self.maintenance_menu),
             ("Software licences", self.licence_menu),
             ("Asset lifecycle management", self.lifecycle_menu),
+            ("Review employee requests", self.review_employee_requests),
         ], top_level=True)
 
     def assignment_menu(self):
@@ -352,6 +354,26 @@ class AssetManagerMenu:
 
     def view_assessment(self):
         details(lifecycle.get_assessment(ask("Assessment ID (e.g. LCA-...)")))
+
+    def review_employee_requests(self):
+        requests = employee_service.list_employee_requests()
+        if not requests:
+            out("There are no employee requests.")
+            return
+        table(requests, [("request_id", "Request ID"), ("employee_id", "Employee"),
+                         ("request_type", "Type"), ("asset_id", "Asset"),
+                         ("status", "Status"), ("submitted_at", "Submitted")])
+        request_id = ask("Request ID to review")
+        record = next((row for row in requests if row["request_id"] == request_id), None)
+        if record is None:
+            raise LookupError("Employee request not found")
+        details(record, title="Employee request")
+        status = ask_choice("Update status", ["In Progress", "Approved", "Rejected", "Completed"])
+        notes = ask("Review notes", required=False)
+        updated = employee_service.update_employee_request(request_id, status, notes, self.actor_id)
+        out(f"Request {updated['request_id']} updated to {updated['status']}.")
+        if updated["request_type"] == "Return" and status in {"Approved", "In Progress"}:
+            out("Use Asset assignments > Record a return after the asset has physically been handed back.")
 
     def lifecycle_menu(self):
         run_menu("Asset lifecycle management", [
