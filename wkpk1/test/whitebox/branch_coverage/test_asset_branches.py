@@ -57,7 +57,7 @@ def test_br07_corrupt_database_root_is_rejected(client):
 
 def test_br08_corrupt_collection_is_rejected(client):
     db_json.DB_FILE_PATH.write_text('{"hardware_assets": []}')
-    with pytest.raises(ValueError, match="collection"):
+    with pytest.raises(ValueError, match="Collection"):
         db_json.load_db()
 
 
