@@ -46,3 +46,42 @@ python cli.py
 ```
 python -m pytest tests/test_employees.py tests/cli tests/whitebox tests/test_user_service.py
 ```
+
+### Asset Manager Testing
+
+Open the project in PyCharm with a Python 3.12 virtual
+environment. Run the following commands from the project
+root in the PyCharm Terminal with the environment activated.
+
+Install the testing dependencies:
+
+```bash
+python -m pip install -r scripts/story-requirements.txt
+```
+
+Use a temporary database to preserve existing application data:
+
+```bash
+export ITAM_DATA_DIR="$(mktemp -d)"
+```
+
+Run all 864 Asset Manager tests (US-01 to US-09):
+
+```bash
+python -m pytest -q --tb=short wkpk1/test/*/*/test_us0[1-9]_*.py
+```
+
+Run an individual user story, for example US-06 (Asset Update):
+
+```bash
+python -m pytest -q --tb=short wkpk1/test/*/*/test_us06_*.py
+```
+
+After testing, restore the default database location:
+
+```bash
+unset ITAM_DATA_DIR
+```
+
+For further details, see the
+[Asset Manager Testing Guide](docs/testing/README.md).
