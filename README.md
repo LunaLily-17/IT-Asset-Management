@@ -46,3 +46,31 @@ python cli.py
 ```
 python -m pytest tests/test_employees.py tests/cli tests/whitebox tests/test_user_service.py
 ```
+
+### Asset Manager testing
+
+From the repository root, set up a Python 3.12 environment and use a temporary directory for the test database.
+
+```sh
+python3.12 -m venv ../.venv-coursework
+P=../.venv-coursework/bin/python
+"$P" -m pip install -r scripts/story-requirements.txt
+export PYTHONDONTWRITEBYTECODE=1
+export ITAM_DATA_DIR=$(mktemp -d)
+```
+
+In the same shell, run all 864 Asset Manager tests across US-01 to US-09.
+
+```sh
+"$P" -m pytest -q --tb=short wkpk1/test/*/*/test_us0[1-9]_*.py
+```
+
+To run only US-06 (asset update), use this command instead.
+
+```sh
+"$P" -m pytest -q --tb=short wkpk1/test/*/*/test_us06_*.py
+```
+
+After testing, run `unset ITAM_DATA_DIR` in the same shell to restore the normal application database location.
+
+See the [Asset Manager testing README](docs/testing/README.md) for details.
