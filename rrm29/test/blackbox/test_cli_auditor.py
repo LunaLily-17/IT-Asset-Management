@@ -5,7 +5,7 @@ import json
 
 from database import db_json
 
-from tests_support import PASSWORD
+from rrm29.test.conftest import PASSWORD
 
 AUDITOR = ("rohit", PASSWORD)
 ADMIN = ("tino", PASSWORD)
