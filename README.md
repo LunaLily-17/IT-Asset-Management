@@ -153,3 +153,33 @@ python -m coverage report -m services/auditor_service.py terminal/auditor.py
 
 For further details, see the
 [Auditor Testing Guide](rrm29/TESTING_GUIDE.md).
+
+### Employee Testing
+
+Install the testing dependencies:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+Run all 59 Employee tests (US-11 to US-19):
+
+```bash
+python -m pytest -v fcn4/test
+```
+
+Run an individual technique folder, for example boundary value analysis:
+
+```bash
+python -m pytest -v fcn4/test/blackbox/boundary_value
+```
+
+Measure statement and branch coverage across the Employee service module:
+
+```bash
+python -m coverage run --branch -m pytest fcn4/test
+python -m coverage report -m services/employee_service.py
+```
+
+For further details, see the
+[Employee Testing Guide](fcn4/TESTING_GUIDE.md).
