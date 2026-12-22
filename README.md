@@ -123,3 +123,33 @@ unset ITAM_DATA_DIR
 
 For further details, see the
 [System Administrator Testing Guide](docs/testing/README.md#system-administrator-testing).
+
+### Auditor Testing
+
+Install the testing dependencies:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+Run all 115 Auditor tests (US-29 to US-37):
+
+```bash
+python -m pytest -v rrm29/test
+```
+
+Run an individual technique folder, for example boundary value analysis:
+
+```bash
+python -m pytest -v rrm29/test/blackbox/boundary_value
+```
+
+Measure statement and branch coverage across the Auditor modules:
+
+```bash
+python -m coverage run --branch -m pytest rrm29/test
+python -m coverage report -m services/auditor_service.py terminal/auditor.py
+```
+
+For further details, see the
+[Auditor Testing Guide](rrm29/TESTING_GUIDE.md).
