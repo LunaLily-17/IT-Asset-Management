@@ -17,7 +17,7 @@ Data is stored in JSON files in the `database/` folder. No separate database ser
 - **Data Validation:** Pydantic
 - **Password Security:** PBKDF2 password hashing
 - **Data Storage:** JSON files
-- **Testing:** pytest (white-box and CLI tests)
+- **Testing:** pytest (black-box, white-box, CLI, Z3 symbolic/concolic testing, and coverage.py)
 - **Development Environment:** PyCharm / VS Code
 - **Version Control:** Git and GitHub
 
@@ -34,14 +34,34 @@ The system has four user roles.
 
 ## 4. How to Run
 
-```
+```bash
 pip install -r requirements.txt
 python -m database.seed --reset
 python cli.py
 ```
 
+### Seeded Demo Accounts
+
+All demo accounts use the default password `Passw0rd!23` (configurable via `ITAM_SEED_PASSWORD`):
+
+| Username | Role | Employee ID |
+|---|---|---|
+| `tino` | System Administrator | — |
+| `win` | Asset Manager | — |
+| `franklin` | Employee | `E001` |
+| `rohit` | Auditor | — |
 
 ## 5. Running the Tests
+
+### Run All Four Role Test Suites Together
+
+Use a temporary database to preserve existing application data:
+
+```bash
+export ITAM_DATA_DIR="$(mktemp -d)"
+python -m pytest -q --tb=short wkpk1/test tj158 rrm29/test fcn4/test
+unset ITAM_DATA_DIR
+```
 
 ### Asset Manager Testing
 
