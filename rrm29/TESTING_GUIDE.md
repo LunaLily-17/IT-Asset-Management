@@ -39,7 +39,7 @@ python -m pytest -v rrm29/test/whitebox/symbolic_execution
 python -m pytest -v rrm29/test/whitebox/concolic_testing
 ```
 
-Run Rohit's original tests on their own:
+Run original tests on their own:
 
 ```bash
 python -m pytest -v rrm29/test/blackbox/test_cli_auditor.py
