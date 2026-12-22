@@ -43,10 +43,6 @@ python cli.py
 
 ## 5. Running the Tests
 
-```
-python -m pytest tests/test_employees.py tests/cli tests/whitebox tests/test_user_service.py
-```
-
 ### Asset Manager Testing
 
 Open the project in PyCharm with a Python 3.12 virtual
@@ -85,3 +81,45 @@ unset ITAM_DATA_DIR
 
 For further details, see the
 [Asset Manager Testing Guide](docs/testing/README.md).
+
+### System Administrator Testing
+
+Install the testing dependencies:
+
+```bash
+python -m pip install -r scripts/story-requirements.txt
+```
+
+Use a temporary database to preserve existing application data:
+
+```bash
+export ITAM_DATA_DIR="$(mktemp -d)"
+```
+
+Run all 484 System Administrator tests (US-20 to US-28 and service functions):
+
+```bash
+python -m pytest -q --tb=short tj158
+```
+
+Run an individual user story, for example US-20 (User Creation):
+
+```bash
+python -m pytest -q --tb=short tj158/test/*/*/test_us20_*.py
+```
+
+Measure statement and branch coverage across the System Administrator modules:
+
+```bash
+python -m coverage run --branch -m pytest -q tj158
+python -m coverage report --include="services/user_service.py,services/auth_service.py,services/system_admin_service.py,database/user_repository.py,terminal/admin.py"
+```
+
+After testing, restore the default database location:
+
+```bash
+unset ITAM_DATA_DIR
+```
+
+For further details, see the
+[System Administrator Testing Guide](docs/testing/README.md#system-administrator-testing).
