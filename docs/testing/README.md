@@ -68,3 +68,72 @@ tsl docs/testing/issue-7/edit.txt -o "$ITAM_DATA_DIR/edit.tsl"
 ```
 
 The tests read the original specifications, frames and mutation replay inputs under `docs/testing/issue-N/`. The separate coursework evidence bundle contains the case register, coverage details, research traces and original tool outputs. For historical registration checks, copy the bundle’s `docs/testing/issue-2/` into the same location in a disposable checkout before running `"$P" scripts/audit_testing_completeness.py --story 2`. The regression suite needs no external evidence.
+
+---
+
+# System Administrator testing
+
+## Scope
+
+The `tj158` System Administrator test suite passes **484 of 484 tests** (**265 black-box** and **219 white-box**), covering user stories US-20 to US-28 and all public functions across `services/user_service.py`, `services/auth_service.py`, `services/system_admin_service.py`, `database/user_repository.py`, and `terminal/admin.py`.
+
+## Results by story
+
+| Story | Passed | Failed |
+|---|---:|---:|
+| US-20 User creation | 105 | 0 |
+| US-21 User edit | 27 | 0 |
+| US-22 User deactivation | 22 | 0 |
+| US-23 Role assignment | 36 | 0 |
+| US-24 User search | 34 | 0 |
+| US-25 Authentication | 29 | 0 |
+| US-26 Login lockout | 26 | 0 |
+| US-27 Backup | 21 | 0 |
+| US-28 Restore | 27 | 0 |
+| Shared & service-function suites | 157 | 0 |
+| **Total** | **484** | **0** |
+
+## Code coverage
+
+Measured with `coverage run --branch -m pytest tj158 -q`:
+
+| Module | Stmts | Miss | Branch | BrPart | Cover |
+|---|---:|---:|---:|---:|---:|
+| `database/user_repository.py` | 63 | 0 | 8 | 0 | 100% |
+| `services/auth_service.py` | 119 | 0 | 26 | 0 | 100% |
+| `services/system_admin_service.py` | 180 | 0 | 38 | 0 | 100% |
+| `services/user_service.py` | 121 | 0 | 36 | 0 | 100% |
+| `terminal/admin.py` | 145 | 0 | 20 | 0 | 100% |
+| **TOTAL** | **628** | **0** | **128** | **0** | **100%** |
+
+## Techniques covered
+
+- **Black-box (265 tests):** `boundary_value` (79), `category_partition` (68), `equivalence_partitioning` (60), `decision_table` (21), `search_filter` (20), `random_testing` (17).
+- **White-box (219 tests):** `branch_testing` (38), `symbolic_execution` (36), `concolic_testing` (36), `condition_testing` (25), `mutation_testing` (22), `statement_testing` (18), `loop_testing` (14), `branch_coverage` (10), `statement_coverage` (10), `search_coverage` (10).
+- **Symbolic execution & concolic testing:** Uses Z3 across US-20 to US-28 plus all 23 remaining public System Administrator service functions (`test_admin_functions.py` in both `symbolic_execution` and `concolic_testing`).
+
+## Reproduce the tests
+
+From the repository root with your virtual environment active:
+
+```sh
+pip install z3-solver coverage
+export ITAM_DATA_DIR="$(mktemp -d)"
+
+# Full System Administrator suite (484 tests)
+pytest tj158 -q
+
+# By category or technique
+pytest tj158/test/blackbox -q
+pytest tj158/test/whitebox -q
+pytest tj158/test/whitebox/symbolic_execution -q
+
+# Statement and branch coverage across System Administrator modules
+coverage run --branch -m pytest tj158 -q
+coverage report --include="services/user_service.py,services/auth_service.py,services/system_admin_service.py,database/user_repository.py,terminal/admin.py"
+
+# Mutation testing script
+python -m tj158.test.whitebox.mutation_testing.guard_mutants
+
+unset ITAM_DATA_DIR
+```
