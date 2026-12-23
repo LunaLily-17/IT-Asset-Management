@@ -34,6 +34,15 @@ The system has four user roles.
 
 ## 4. How to Run
 
+Open the project in PyCharm and run the following commands
+from the project root in the PyCharm Terminal to create and
+activate a Python 3.12 virtual environment on Linux.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+```
+
 ```bash
 pip install -r requirements.txt
 python -m database.seed --reset
