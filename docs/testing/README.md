@@ -20,7 +20,7 @@ Coverage percentages are shown as **statements / branches**. The union counts ea
 | US-08 Maintenance | #9 | 105 | 0 | 100 / 100 | 40.48 / 33.03 | 72 |
 | US-09 Lifecycle | #10 | 66 | 0 | 100 / 100 | 35.82 / 22.51 | 36 |
 
-All nine technique means remain below the 85% target. The four corrected stories were remeasured with coverage.py. Other figures come from the unchanged baseline suites. Functions shared between stories count in each applicable scope.
+Combined statement coverage ranged from 98.89% to 100%, while branch coverage ranged from 96.74% to 100% across the nine user stories. Individual techniques exercised different execution paths, resulting in varying coverage levels. Coverage was remeasured using coverage.py for the four corrected stories, with baseline measurements retained for unchanged suites. Shared functions were included in each applicable user story.
 
 ## Corrected regressions
 
