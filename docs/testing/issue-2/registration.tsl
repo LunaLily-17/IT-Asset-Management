@@ -1,0 +1,91 @@
+
+Test Case 1  		<error>
+   Identifier :  Missing
+
+
+Test Case 2  		<single>
+   Purchase :  Negative cost
+
+
+Test Case 3  		(Key = 1.1.1.1.)
+   Asset      :  Physical
+   Identifier :  Serial
+   Inventory  :  Fresh
+   Purchase   :  Unknown
+
+
+Test Case 4  		(Key = 1.1.1.2.)
+   Asset      :  Physical
+   Identifier :  Serial
+   Inventory  :  Fresh
+   Purchase   :  Known
+
+
+Test Case 5  		(Key = 1.1.2.1.)
+   Asset      :  Physical
+   Identifier :  Serial
+   Inventory  :  Duplicate
+   Purchase   :  Unknown
+
+
+Test Case 6  		(Key = 1.1.2.2.)
+   Asset      :  Physical
+   Identifier :  Serial
+   Inventory  :  Duplicate
+   Purchase   :  Known
+
+
+Test Case 7  		(Key = 2.2.1.1.)
+   Asset      :  Virtual
+   Identifier :  Alternate
+   Inventory  :  Fresh
+   Purchase   :  Unknown
+
+
+Test Case 8  		(Key = 2.2.1.2.)
+   Asset      :  Virtual
+   Identifier :  Alternate
+   Inventory  :  Fresh
+   Purchase   :  Known
+
+
+Test Case 9  		(Key = 2.2.2.1.)
+   Asset      :  Virtual
+   Identifier :  Alternate
+   Inventory  :  Duplicate
+   Purchase   :  Unknown
+
+
+Test Case 10 		(Key = 2.2.2.2.)
+   Asset      :  Virtual
+   Identifier :  Alternate
+   Inventory  :  Duplicate
+   Purchase   :  Known
+
+
+Test Case 11 		(Key = 3.3.1.1.)
+   Asset      :  Software
+   Identifier :  Installation
+   Inventory  :  Fresh
+   Purchase   :  Unknown
+
+
+Test Case 12 		(Key = 3.3.1.2.)
+   Asset      :  Software
+   Identifier :  Installation
+   Inventory  :  Fresh
+   Purchase   :  Known
+
+
+Test Case 13 		(Key = 3.3.2.1.)
+   Asset      :  Software
+   Identifier :  Installation
+   Inventory  :  Duplicate
+   Purchase   :  Unknown
+
+
+Test Case 14 		(Key = 3.3.2.2.)
+   Asset      :  Software
+   Identifier :  Installation
+   Inventory  :  Duplicate
+   Purchase   :  Known

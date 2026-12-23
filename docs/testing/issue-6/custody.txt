@@ -1,0 +1,16 @@
+Parameters:
+    Action:
+        Transfer. [property move]
+        Return. [property back]
+    Recipient:
+        Active. [if move]
+        Same. [if move]
+        Inactive. [if move]
+        Unknown. [if move]
+        None. [if back]
+    Condition:
+        Good.
+        Poor. [if back]
+    Date:
+        Handover.
+        Later.

@@ -1,0 +1,135 @@
+{
+  "runs": [
+    {
+      "origin": "root",
+      "prefix": [],
+      "constraints": [],
+      "status": "sat"
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        true
+      ],
+      "constraints": [
+        "x != y == True"
+      ],
+      "status": "sat",
+      "inputs": {
+        "status": "Available",
+        "target": "Available"
+      },
+      "expected": "blocked",
+      "observed": "blocked",
+      "decisions": [
+        true
+      ],
+      "lines": [
+        526,
+        528,
+        529,
+        530,
+        531,
+        532,
+        528
+      ]
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        false
+      ],
+      "constraints": [
+        "x != y == False"
+      ],
+      "status": "sat"
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        false,
+        true
+      ],
+      "constraints": [
+        "x != y == False",
+        "(x == 1) == True"
+      ],
+      "status": "sat",
+      "inputs": {
+        "status": "Under Maintenance",
+        "target": "Available"
+      },
+      "expected": "active work",
+      "observed": "active work",
+      "decisions": [
+        false,
+        true
+      ],
+      "lines": [
+        526,
+        528,
+        529,
+        530,
+        531,
+        533,
+        534,
+        535,
+        528
+      ]
+    },
+    {
+      "origin": "split",
+      "prefix": [
+        false,
+        false
+      ],
+      "constraints": [
+        "x != y == False",
+        "(x == 1) == False"
+      ],
+      "status": "sat",
+      "inputs": {
+        "status": "Available",
+        "target": "Under Maintenance"
+      },
+      "expected": "Under Maintenance",
+      "observed": "Under Maintenance",
+      "decisions": [
+        false,
+        false
+      ],
+      "lines": [
+        526,
+        528,
+        529,
+        530,
+        531,
+        533,
+        534,
+        536,
+        537,
+        538,
+        539,
+        538,
+        540,
+        528
+      ]
+    },
+    {
+      "origin": "opposite first guard with fixed seed",
+      "constraints": [
+        "x == 0",
+        "y == 0",
+        "x != y != False"
+      ],
+      "status": "unsat"
+    },
+    {
+      "origin": "domain check",
+      "constraints": [
+        "x < 0"
+      ],
+      "status": "unsat"
+    }
+  ]
+}

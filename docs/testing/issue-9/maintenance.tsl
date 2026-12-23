@@ -1,0 +1,503 @@
+
+Test Case 1  		(Key = 1.1.1.1.)
+   Type    :  Repair
+   Hold    :  None
+   Initial :  Scheduled
+   Next    :  Completed
+
+
+Test Case 2  		(Key = 1.1.1.2.)
+   Type    :  Repair
+   Hold    :  None
+   Initial :  Scheduled
+   Next    :  Cancelled
+
+
+Test Case 3  		(Key = 1.1.1.3.)
+   Type    :  Repair
+   Hold    :  None
+   Initial :  Scheduled
+   Next    :  In Progress
+
+
+Test Case 4  		(Key = 1.1.2.1.)
+   Type    :  Repair
+   Hold    :  None
+   Initial :  In Progress
+   Next    :  Completed
+
+
+Test Case 5  		(Key = 1.1.2.2.)
+   Type    :  Repair
+   Hold    :  None
+   Initial :  In Progress
+   Next    :  Cancelled
+
+
+Test Case 6  		(Key = 1.1.2.3.)
+   Type    :  Repair
+   Hold    :  None
+   Initial :  In Progress
+   Next    :  In Progress
+
+
+Test Case 7  		(Key = 1.1.3.1.)
+   Type    :  Repair
+   Hold    :  None
+   Initial :  Completed
+   Next    :  Completed
+
+
+Test Case 8  		(Key = 1.1.3.2.)
+   Type    :  Repair
+   Hold    :  None
+   Initial :  Completed
+   Next    :  Cancelled
+
+
+Test Case 9  		(Key = 1.1.3.3.)
+   Type    :  Repair
+   Hold    :  None
+   Initial :  Completed
+   Next    :  In Progress
+
+
+Test Case 10 		(Key = 1.1.4.1.)
+   Type    :  Repair
+   Hold    :  None
+   Initial :  Cancelled
+   Next    :  Completed
+
+
+Test Case 11 		(Key = 1.1.4.2.)
+   Type    :  Repair
+   Hold    :  None
+   Initial :  Cancelled
+   Next    :  Cancelled
+
+
+Test Case 12 		(Key = 1.1.4.3.)
+   Type    :  Repair
+   Hold    :  None
+   Initial :  Cancelled
+   Next    :  In Progress
+
+
+Test Case 13 		(Key = 1.2.1.1.)
+   Type    :  Repair
+   Hold    :  Manual
+   Initial :  Scheduled
+   Next    :  Completed
+
+
+Test Case 14 		(Key = 1.2.1.2.)
+   Type    :  Repair
+   Hold    :  Manual
+   Initial :  Scheduled
+   Next    :  Cancelled
+
+
+Test Case 15 		(Key = 1.2.1.3.)
+   Type    :  Repair
+   Hold    :  Manual
+   Initial :  Scheduled
+   Next    :  In Progress
+
+
+Test Case 16 		(Key = 1.2.2.1.)
+   Type    :  Repair
+   Hold    :  Manual
+   Initial :  In Progress
+   Next    :  Completed
+
+
+Test Case 17 		(Key = 1.2.2.2.)
+   Type    :  Repair
+   Hold    :  Manual
+   Initial :  In Progress
+   Next    :  Cancelled
+
+
+Test Case 18 		(Key = 1.2.2.3.)
+   Type    :  Repair
+   Hold    :  Manual
+   Initial :  In Progress
+   Next    :  In Progress
+
+
+Test Case 19 		(Key = 1.2.3.1.)
+   Type    :  Repair
+   Hold    :  Manual
+   Initial :  Completed
+   Next    :  Completed
+
+
+Test Case 20 		(Key = 1.2.3.2.)
+   Type    :  Repair
+   Hold    :  Manual
+   Initial :  Completed
+   Next    :  Cancelled
+
+
+Test Case 21 		(Key = 1.2.3.3.)
+   Type    :  Repair
+   Hold    :  Manual
+   Initial :  Completed
+   Next    :  In Progress
+
+
+Test Case 22 		(Key = 1.2.4.1.)
+   Type    :  Repair
+   Hold    :  Manual
+   Initial :  Cancelled
+   Next    :  Completed
+
+
+Test Case 23 		(Key = 1.2.4.2.)
+   Type    :  Repair
+   Hold    :  Manual
+   Initial :  Cancelled
+   Next    :  Cancelled
+
+
+Test Case 24 		(Key = 1.2.4.3.)
+   Type    :  Repair
+   Hold    :  Manual
+   Initial :  Cancelled
+   Next    :  In Progress
+
+
+Test Case 25 		(Key = 1.3.1.1.)
+   Type    :  Repair
+   Hold    :  Additional work
+   Initial :  Scheduled
+   Next    :  Completed
+
+
+Test Case 26 		(Key = 1.3.1.2.)
+   Type    :  Repair
+   Hold    :  Additional work
+   Initial :  Scheduled
+   Next    :  Cancelled
+
+
+Test Case 27 		(Key = 1.3.1.3.)
+   Type    :  Repair
+   Hold    :  Additional work
+   Initial :  Scheduled
+   Next    :  In Progress
+
+
+Test Case 28 		(Key = 1.3.2.1.)
+   Type    :  Repair
+   Hold    :  Additional work
+   Initial :  In Progress
+   Next    :  Completed
+
+
+Test Case 29 		(Key = 1.3.2.2.)
+   Type    :  Repair
+   Hold    :  Additional work
+   Initial :  In Progress
+   Next    :  Cancelled
+
+
+Test Case 30 		(Key = 1.3.2.3.)
+   Type    :  Repair
+   Hold    :  Additional work
+   Initial :  In Progress
+   Next    :  In Progress
+
+
+Test Case 31 		(Key = 1.3.3.1.)
+   Type    :  Repair
+   Hold    :  Additional work
+   Initial :  Completed
+   Next    :  Completed
+
+
+Test Case 32 		(Key = 1.3.3.2.)
+   Type    :  Repair
+   Hold    :  Additional work
+   Initial :  Completed
+   Next    :  Cancelled
+
+
+Test Case 33 		(Key = 1.3.3.3.)
+   Type    :  Repair
+   Hold    :  Additional work
+   Initial :  Completed
+   Next    :  In Progress
+
+
+Test Case 34 		(Key = 1.3.4.1.)
+   Type    :  Repair
+   Hold    :  Additional work
+   Initial :  Cancelled
+   Next    :  Completed
+
+
+Test Case 35 		(Key = 1.3.4.2.)
+   Type    :  Repair
+   Hold    :  Additional work
+   Initial :  Cancelled
+   Next    :  Cancelled
+
+
+Test Case 36 		(Key = 1.3.4.3.)
+   Type    :  Repair
+   Hold    :  Additional work
+   Initial :  Cancelled
+   Next    :  In Progress
+
+
+Test Case 37 		(Key = 2.1.1.1.)
+   Type    :  Preventive
+   Hold    :  None
+   Initial :  Scheduled
+   Next    :  Completed
+
+
+Test Case 38 		(Key = 2.1.1.2.)
+   Type    :  Preventive
+   Hold    :  None
+   Initial :  Scheduled
+   Next    :  Cancelled
+
+
+Test Case 39 		(Key = 2.1.1.3.)
+   Type    :  Preventive
+   Hold    :  None
+   Initial :  Scheduled
+   Next    :  In Progress
+
+
+Test Case 40 		(Key = 2.1.2.1.)
+   Type    :  Preventive
+   Hold    :  None
+   Initial :  In Progress
+   Next    :  Completed
+
+
+Test Case 41 		(Key = 2.1.2.2.)
+   Type    :  Preventive
+   Hold    :  None
+   Initial :  In Progress
+   Next    :  Cancelled
+
+
+Test Case 42 		(Key = 2.1.2.3.)
+   Type    :  Preventive
+   Hold    :  None
+   Initial :  In Progress
+   Next    :  In Progress
+
+
+Test Case 43 		(Key = 2.1.3.1.)
+   Type    :  Preventive
+   Hold    :  None
+   Initial :  Completed
+   Next    :  Completed
+
+
+Test Case 44 		(Key = 2.1.3.2.)
+   Type    :  Preventive
+   Hold    :  None
+   Initial :  Completed
+   Next    :  Cancelled
+
+
+Test Case 45 		(Key = 2.1.3.3.)
+   Type    :  Preventive
+   Hold    :  None
+   Initial :  Completed
+   Next    :  In Progress
+
+
+Test Case 46 		(Key = 2.1.4.1.)
+   Type    :  Preventive
+   Hold    :  None
+   Initial :  Cancelled
+   Next    :  Completed
+
+
+Test Case 47 		(Key = 2.1.4.2.)
+   Type    :  Preventive
+   Hold    :  None
+   Initial :  Cancelled
+   Next    :  Cancelled
+
+
+Test Case 48 		(Key = 2.1.4.3.)
+   Type    :  Preventive
+   Hold    :  None
+   Initial :  Cancelled
+   Next    :  In Progress
+
+
+Test Case 49 		(Key = 3.1.1.1.)
+   Type    :  Upgrade
+   Hold    :  None
+   Initial :  Scheduled
+   Next    :  Completed
+
+
+Test Case 50 		(Key = 3.1.1.2.)
+   Type    :  Upgrade
+   Hold    :  None
+   Initial :  Scheduled
+   Next    :  Cancelled
+
+
+Test Case 51 		(Key = 3.1.1.3.)
+   Type    :  Upgrade
+   Hold    :  None
+   Initial :  Scheduled
+   Next    :  In Progress
+
+
+Test Case 52 		(Key = 3.1.2.1.)
+   Type    :  Upgrade
+   Hold    :  None
+   Initial :  In Progress
+   Next    :  Completed
+
+
+Test Case 53 		(Key = 3.1.2.2.)
+   Type    :  Upgrade
+   Hold    :  None
+   Initial :  In Progress
+   Next    :  Cancelled
+
+
+Test Case 54 		(Key = 3.1.2.3.)
+   Type    :  Upgrade
+   Hold    :  None
+   Initial :  In Progress
+   Next    :  In Progress
+
+
+Test Case 55 		(Key = 3.1.3.1.)
+   Type    :  Upgrade
+   Hold    :  None
+   Initial :  Completed
+   Next    :  Completed
+
+
+Test Case 56 		(Key = 3.1.3.2.)
+   Type    :  Upgrade
+   Hold    :  None
+   Initial :  Completed
+   Next    :  Cancelled
+
+
+Test Case 57 		(Key = 3.1.3.3.)
+   Type    :  Upgrade
+   Hold    :  None
+   Initial :  Completed
+   Next    :  In Progress
+
+
+Test Case 58 		(Key = 3.1.4.1.)
+   Type    :  Upgrade
+   Hold    :  None
+   Initial :  Cancelled
+   Next    :  Completed
+
+
+Test Case 59 		(Key = 3.1.4.2.)
+   Type    :  Upgrade
+   Hold    :  None
+   Initial :  Cancelled
+   Next    :  Cancelled
+
+
+Test Case 60 		(Key = 3.1.4.3.)
+   Type    :  Upgrade
+   Hold    :  None
+   Initial :  Cancelled
+   Next    :  In Progress
+
+
+Test Case 61 		(Key = 4.1.1.1.)
+   Type    :  Inspection
+   Hold    :  None
+   Initial :  Scheduled
+   Next    :  Completed
+
+
+Test Case 62 		(Key = 4.1.1.2.)
+   Type    :  Inspection
+   Hold    :  None
+   Initial :  Scheduled
+   Next    :  Cancelled
+
+
+Test Case 63 		(Key = 4.1.1.3.)
+   Type    :  Inspection
+   Hold    :  None
+   Initial :  Scheduled
+   Next    :  In Progress
+
+
+Test Case 64 		(Key = 4.1.2.1.)
+   Type    :  Inspection
+   Hold    :  None
+   Initial :  In Progress
+   Next    :  Completed
+
+
+Test Case 65 		(Key = 4.1.2.2.)
+   Type    :  Inspection
+   Hold    :  None
+   Initial :  In Progress
+   Next    :  Cancelled
+
+
+Test Case 66 		(Key = 4.1.2.3.)
+   Type    :  Inspection
+   Hold    :  None
+   Initial :  In Progress
+   Next    :  In Progress
+
+
+Test Case 67 		(Key = 4.1.3.1.)
+   Type    :  Inspection
+   Hold    :  None
+   Initial :  Completed
+   Next    :  Completed
+
+
+Test Case 68 		(Key = 4.1.3.2.)
+   Type    :  Inspection
+   Hold    :  None
+   Initial :  Completed
+   Next    :  Cancelled
+
+
+Test Case 69 		(Key = 4.1.3.3.)
+   Type    :  Inspection
+   Hold    :  None
+   Initial :  Completed
+   Next    :  In Progress
+
+
+Test Case 70 		(Key = 4.1.4.1.)
+   Type    :  Inspection
+   Hold    :  None
+   Initial :  Cancelled
+   Next    :  Completed
+
+
+Test Case 71 		(Key = 4.1.4.2.)
+   Type    :  Inspection
+   Hold    :  None
+   Initial :  Cancelled
+   Next    :  Cancelled
+
+
+Test Case 72 		(Key = 4.1.4.3.)
+   Type    :  Inspection
+   Hold    :  None
+   Initial :  Cancelled
+   Next    :  In Progress
