@@ -41,12 +41,27 @@ activate a Python 3.12 virtual environment on Linux.
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m database.seed
+python cli.py
 ```
 
+If PyCharm does not detect the virtual environment, select `.venv/bin/python`
+as the existing interpreter. The seed command creates demonstration accounts
+and sample asset records on first use.
+
+For subsequent launches, run
+
 ```bash
-pip install -r requirements.txt
-python -m database.seed --reset
+source .venv/bin/activate
 python cli.py
+```
+
+**Optional database reset** — This deletes existing runtime data, including
+accounts and assets, and recreates the default demonstration dataset.
+
+```bash
+python -m database.seed --reset
 ```
 
 ### Seeded Demo Accounts
