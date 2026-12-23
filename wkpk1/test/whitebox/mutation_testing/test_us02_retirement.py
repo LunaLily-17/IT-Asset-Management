@@ -6,6 +6,7 @@ from services import asset_lifecycle_service as life
 
 class Mutations(TestCase):
     def test_guard_deletions(self):
+        # Each input triggers just one guard, so disabling it changes rejection to acceptance.
         source = getsource(life.check_disposal_allowed)
         cases = {
             "has_active_assignment": ("Available", "Dispose", True, False),

@@ -42,6 +42,7 @@ class AllocationRecovery(Registration):
             self.assertEqual(employees["E002"]["status"], "Active")
 
     def test_first_load_and_malformed_assignment_store(self):
+        # Initialise a missing store but never overwrite a malformed one.
         path = db_json.DB_FILE_PATH.with_name("first-use.json")
         with patch.object(db_json, "DB_FILE_PATH", path):
             self.assertEqual(db_json.load_db()["asset_assignments"], {})

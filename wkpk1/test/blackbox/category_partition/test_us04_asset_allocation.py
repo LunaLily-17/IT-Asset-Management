@@ -8,6 +8,7 @@ from wkpk1.test.custody import START, assets, assign, check_holder, frames, inve
 
 @pytest.mark.parametrize("frame", frames(5, "allocation"))
 def test_allocation(frame, inventory):
+    # Only a free asset and an eligible employee can reach handover.
     key = inventory[frame["Asset"]]
     if frame["Asset"] == "Missing":
         with unchanged(assets.AssetAssignmentNotFound):

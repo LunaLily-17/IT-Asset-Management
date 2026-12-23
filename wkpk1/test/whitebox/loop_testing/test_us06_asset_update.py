@@ -13,6 +13,7 @@ class ChangeSet(Update):
 
 
     def test_changed_and_unchanged_fields_in_one_edit(self):
+        # Skip the unchanged title even when other fields in the same edit change.
         for count in (1,2,4):
             before = service.get_asset(self.hw)
             changes = {"title":before["title"], "location":f"Room {count}",

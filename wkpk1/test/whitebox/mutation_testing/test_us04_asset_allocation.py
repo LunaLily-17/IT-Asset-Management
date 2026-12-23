@@ -20,6 +20,7 @@ def test_ignore_foreign_active_and_same_asset_closed(inventory):
 
 @pytest.mark.parametrize("field,value", [("status", "Assigned"), ("assigned_employee_id", "E2")])
 def test_one_conflict_suffices(inventory, field, value):
+    # A single blocker must reject the loan. Replacing OR with AND would let it through.
     key = inventory["Hardware"]
     assets.find_assignment_asset(key)[field] = value
     db.save_db()

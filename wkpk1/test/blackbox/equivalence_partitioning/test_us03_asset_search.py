@@ -16,6 +16,7 @@ class Partition(Discovery):
             self.query({field:""},[],422)
 
 
+# IDs require exact matches. Text search accepts fragments but must exclude private fields.
 queries(Partition,"EP",[
  ("empty",0,{},[]),("one",1,{},[A]),("unfiltered",3,{},ALL),
  ("hardware",3,dict(category="Hardware"),[A,B]),("software",3,dict(category="Software"),[C]),

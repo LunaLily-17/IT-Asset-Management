@@ -10,6 +10,7 @@ from wkpk1.test.licence import Licences, TODAY, db_json, life
 
 class Terminal(Licences):
     def test_menu_and_secret(self):
+        # Check the displayed assessment for key exposure after registration.
         menu = AssetManagerMenu({"user_id": "42", "full_name": "Manager"}, None)
         key = "example-123456789"
         output = StringIO()

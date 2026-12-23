@@ -7,6 +7,7 @@ from services.asset_lifecycle_service import evaluate_compliance
 
 class SymbolicOutcomes(TestCase):
     def test_decision_regions(self):
+        # Exclude each earlier rule so it cannot mask the next reason.
         count, seats = Ints("count seats")
         conflict, site, missing, expired = Bools("conflict site missing expired")
         overdue = And(expired, count > 0)

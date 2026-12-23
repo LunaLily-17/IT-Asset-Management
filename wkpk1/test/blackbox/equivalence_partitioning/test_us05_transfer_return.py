@@ -42,6 +42,7 @@ def test_empty_recipient(inventory, target):
     "condition,expected", [("Good", "Available"), ("Damaged", "Under Maintenance")]
 )
 def test_terminal_return_classes(inventory, condition, expected):
+    # Good and Damaged represent reusable and repair-required returns. Both end custody.
     from wkpk1.test.custody import menu_session
 
     key = inventory["Hardware"]

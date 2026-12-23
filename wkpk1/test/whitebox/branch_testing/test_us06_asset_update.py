@@ -89,6 +89,7 @@ class Failures(Update):
         self.assertEqual(db_json.DB_FILE_PATH.read_bytes(), before)
 
     def test_audit_failure_preserves_previous_edit(self):
+        # Roll back to the first saved edit, not the original inventory.
         saved = life.update_asset(self.sw, {"version": "2"}, "42")
         disk = db_json.DB_FILE_PATH.read_bytes()
         menu = AssetManagerMenu({"user_id": "42", "full_name": "Manager"}, None)

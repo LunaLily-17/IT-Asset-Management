@@ -3,6 +3,7 @@ from wkpk1.test.asset_update import Update, life
 
 class Requirements(Update):
     def test_hardware_requirements(self):
+        # Only a VM permits clearing these fields. Software excludes them entirely.
         for field in ("manufacturer", "model"):
             self.reject(self.hw, {field: None})
             life.update_asset(self.vm, {field: "Temporary"}, "42")

@@ -43,6 +43,7 @@ class LifecycleFrames(Lifecycle):
             self.record(action="Dispose",**DISPOSAL)
         self.assertEqual(self.status(),source)
         before = self.history()
+        # Active work blocks manual release even though both holds look alike.
         if (source,target) in {(AVAILABLE,HELD),(HELD,AVAILABLE)} and frame["Work"]=="None":
             self.move(target)
             db_json.load_db()

@@ -5,6 +5,7 @@ from wkpk1.test.lifecycle import AVAILABLE, HELD, STATES, Lifecycle, life
 
 class Sequences(Lifecycle):
     def test_seeded_requests(self):
+        # Only accepted moves belong in history, even after repeated rejections.
         rng = Random(10)
         current = AVAILABLE
         expected = []

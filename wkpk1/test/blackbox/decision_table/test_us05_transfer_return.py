@@ -92,6 +92,7 @@ class Custody(Registration):
                 self.reject(error, lifecycle.transfer_asset, key, request, "2")
 
     def test_rejected_recipients(self):
+        # Keep custody valid so each recipient class selects its own rejection rule.
         for employee, error in (("E1", service.AssetAssignmentConflict), ("E3", service.EmployeeNotEligible),
                                 ("UNKNOWN", service.EmployeeNotFound)):
             with self.subTest(employee=employee):
@@ -130,6 +131,7 @@ class Custody(Registration):
         self.assertEqual([e["assignment_id"] for e in events], [self.old])
 
     def test_implicit_transfer_date_rejects_overdue_and_accepts_same_day(self):
+        # An omitted transfer date makes today the earliest valid due date.
         from datetime import datetime, timezone
 
         with patch.object(lifecycle, "_now", return_value=datetime(2025, 3, 2, tzinfo=timezone.utc)):

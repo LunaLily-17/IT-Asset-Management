@@ -46,6 +46,7 @@ class DisposalFrames(Retirement):
             self.record(action="Dispose", **DISPOSAL)
         action = frame["Action"]
         before = db_json.DB_FILE_PATH.read_bytes()
+        # A retired asset can still be disposed of, but cannot be retired twice.
         if state != "Free" and not (state == "Retired" and action == "Dispose"):
             with self.assertRaises(life.WorkflowConflict):
                 self.record(action=action, **DISPOSAL)

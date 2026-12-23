@@ -101,6 +101,7 @@ class Guards(Maintenance):
         last = self.add("In Progress")
         self.change(first, "Completed")
         self.reject(ValueError, self.change, last, "Completed", completion_date="2024-02-28")
+        # An audit failure must undo both cancellation and release.
         with patch.object(life.audit_service, "new_audit_entry", side_effect=RuntimeError("audit unavailable")):
             self.reject(RuntimeError, self.change, last, "Cancelled", notes="Not committed")
         db_json.load_db()

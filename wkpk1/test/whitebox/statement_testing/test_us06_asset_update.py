@@ -9,6 +9,7 @@ from wkpk1.test.asset_update import Update, db_json, service
 
 class Terminal(Update):
     def test_menu_edits(self):
+        # A blank keeps the old value. An explicit zero must replace the cost.
         menu = AssetManagerMenu({"user_id": "42", "full_name": "Manager"}, None)
         hardware = ["9", self.hw, "", "Lab", "", "bad", "2024-02-29", "0", "", "Pro", "2028-01-01"]
         software = ["9", self.sw.lower(), "", "", "", "", "", "3"]

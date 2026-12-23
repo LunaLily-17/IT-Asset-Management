@@ -17,6 +17,7 @@ from wkpk1.test.custody import (
 
 @pytest.mark.parametrize("condition,status", [("Fair", "Available"), ("Poor", "Under Maintenance")])
 def test_date_order_and_condition_membership(inventory, condition, status):
+    # Fair and Poor fall on opposite sides of the return policy, exposing inverted membership.
     key = inventory["Hardware"]
     with unchanged(life.AssetNotFound):
         life.record_return("missing", START, condition, None, ACTOR)

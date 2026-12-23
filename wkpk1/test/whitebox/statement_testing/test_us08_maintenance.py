@@ -9,6 +9,7 @@ from wkpk1.test.maintenance import Maintenance, START, db_json, life
 
 class Terminal(Maintenance):
     def test_repair_workflow(self):
+        # Completion sets the default date and releases the asset without losing notes.
         menu = AssetManagerMenu({"user_id": "42", "full_name": "Manager"}, None)
         answers = ["10", "1", self.key.lower(), "", "2", "Replace fan", START, "", "Shop", "10",
                    "2", self.key, "1", "In Progress", "", "Opened",

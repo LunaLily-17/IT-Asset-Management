@@ -84,6 +84,7 @@ class Attribution(Licences):
         self.check_seats("Per Device", ["E1", "E1"], "Non-Compliant")
 
     def check_seats(self, kind, users, expected):
+        # Fix capacity at one seat to distinguish user counts from device counts.
         licence = self.add(licence_type=kind, entitlements=1)
         installed = []
         for employee in users:

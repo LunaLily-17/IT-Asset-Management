@@ -6,6 +6,7 @@ from services.asset_lifecycle_service import WorkflowConflict, check_disposal_al
 
 class Conditions(TestCase):
     def test_combinations(self):
+        # A retired asset blocks repeat retirement but may still be disposed of.
         for args in product(("Available", "Retired", "Disposed"), ("Retire", "Dispose"),
                             (False, True), (False, True)):
             status, action, assigned, maintenance = args

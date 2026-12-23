@@ -126,6 +126,7 @@ def test_bb15_pagination_beyond_end(client, hardware, software):
 
 @pytest.mark.parametrize('parameters', [{'limit': 0}, {'limit': 101}, {'offset': -1}, {'limit': 'bad'}, {'category': 'Furniture'}, {'location': ''}, {'search': ''}])
 def test_bb16_invalid_parameters_422(client, parameters):
+    # Invalid filters give 422. Valid filters with no matches give an empty page.
     assert client.get('/assets', params=parameters).status_code == 422
 
 

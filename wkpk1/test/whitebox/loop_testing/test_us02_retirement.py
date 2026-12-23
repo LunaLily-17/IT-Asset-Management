@@ -4,6 +4,7 @@ from wkpk1.test.retirement import Retirement, life
 
 class Maintenance(Retirement):
     def test_open_records(self):
+        # Only the last row has open work for this asset. Removing it allows retirement.
         rows = db_json.DB["maintenance_records"]
         rows["1"] = dict(asset_id="other", status="Scheduled")
         rows["2"] = dict(asset_id=self.key, status="Completed")

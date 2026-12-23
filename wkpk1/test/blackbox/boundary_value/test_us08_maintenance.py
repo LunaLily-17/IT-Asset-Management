@@ -17,6 +17,7 @@ class Limits(Maintenance):
             self.assertEqual(self.add(cost=amount)["cost"], amount)
 
     def test_completion_dates(self):
+        # Both creation and completion allow the start day itself, even on 29 February.
         self.reject(ValueError, self.add, "Completed", completion_date="2024-02-28")
         self.reject(ValueError, self.change, self.add(), "Completed", completion_date="2024-02-28")
         for end in (START, "2024-03-01"):

@@ -5,6 +5,7 @@ from wkpk1.test.maintenance import Maintenance, life, service
 
 class StartPaths(Maintenance):
     def test_start_and_availability(self):
+        # Only unassigned assets reach the second guard for existing work.
         assigned, held = Bool("assigned"), Bool("held")
         pending = [(False, False)]
         seen = set()

@@ -50,6 +50,7 @@ class Failures(Licences):
                 db_json.load_db()
 
     def test_id_retry(self):
+        # The first repeated draw collides on a licence ID and the second on an assessment ID.
         ids = [UUID(int=n << 96) for n in (1, 1, 2, 3, 3, 4)]
         with patch.object(life, "uuid4", side_effect=ids):
             first = self.add()

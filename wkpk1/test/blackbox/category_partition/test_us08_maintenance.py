@@ -38,5 +38,6 @@ class RepairFrames(Maintenance):
         saved = db_json.load_db()["maintenance_records"][row["maintenance_id"]]
         self.assertEqual(saved,updated)
         self.assertEqual(saved["status"],target)
+        # Closing this job cannot release a manual hold or another job still in progress.
         unavailable = hold!="None" or target=="In Progress"
         self.assertEqual(self.status(),"Under Maintenance" if unavailable else "Available",frame)

@@ -15,6 +15,7 @@ def test_dt02_duplicate_hardware_case_insensitive(client, hardware):
 
 
 def test_dt03_duplicate_hardware_across_identifier_fields(client, hardware):
+    # A serial number reused as a unique identifier is still a duplicate.
     assert client.post("/assets", json=hardware).status_code == 201
     hardware.pop("serial_number")
     hardware["unique_identifier"] = "sn-001"

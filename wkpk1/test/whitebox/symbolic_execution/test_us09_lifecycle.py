@@ -7,6 +7,7 @@ from wkpk1.test.lifecycle import STATES, life
 
 class SymbolicPairs(TestCase):
     def test_permitted_and_rejected_pairs(self):
+        # Of 36 ordered pairs, only the two opposite manual moves are legal.
         source, target = Ints("source target")
         allowed = Or(And(source == 0, target == 1), And(source == 1, target == 0))
         for expected, total in [(True, 2), (False, 34)]:

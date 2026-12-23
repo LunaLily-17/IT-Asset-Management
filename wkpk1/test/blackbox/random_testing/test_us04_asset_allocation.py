@@ -16,6 +16,7 @@ def test_sample_employee_and_due_dates(inventory):
             error = {"missing": assets.EmployeeNotFound, "E3": assets.EmployeeNotEligible}.get(
                 target
             )
+            # Early dates fail before employee eligibility or custody is checked.
             if due < START:
                 error = ValueError
             elif not error and holder:

@@ -25,6 +25,7 @@ from wkpk1.test.custody import (
     ],
 )
 def test_due_and_transfer_present(inventory, when, due, accepted):
+    # Vary date presence separately from ordering. Equal dates satisfy the ordering check.
     key = inventory["Hardware"]
     assign(key)
     if accepted:

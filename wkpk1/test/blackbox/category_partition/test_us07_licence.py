@@ -48,6 +48,7 @@ class EntitlementFrames(Licences):
         result = self.assess(licence)
         self.assertEqual(result["installation_asset_ids"],sorted(keys))
         self.assertEqual(db_json.load_db()["licence_assessments"][result["assessment_id"]],result)
+        # Two installs for one employee use one per-user seat or two device seats.
         usage = len(set(users)) if kind=="Per User" else len(keys)
         if terms=="Conflict" or seats is None:
             expected = "Inconclusive"

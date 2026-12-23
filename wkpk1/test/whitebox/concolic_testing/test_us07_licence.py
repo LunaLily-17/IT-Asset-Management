@@ -15,6 +15,7 @@ class ConcolicLimits(TestCase):
             path = [(expired, past)]
             if past:
                 path.append((count > 0, n > 0))
+            # Expiry skips the capacity check only when installations exist.
             if not (past and n > 0):
                 path.append((count > 5, n > 5))
             signature = tuple(outcome for _, outcome in path)

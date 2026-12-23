@@ -5,6 +5,7 @@ from wkpk1.test.maintenance import FLOW, Maintenance, life
 
 class Sequences(Maintenance):
     def test_seeded_interleavings(self):
+        # Check all jobs after each step. Another repair may still be active.
         rng = Random(9)
         records = [self.add() for _ in range(12)]
         while pending := [i for i, row in enumerate(records) if FLOW[row["status"]]]:
