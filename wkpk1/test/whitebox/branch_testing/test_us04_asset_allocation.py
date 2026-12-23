@@ -119,6 +119,7 @@ def test_active_assignment_conflict(service_data):
 
 @pytest.mark.parametrize("guard", ["unavailable", "employee_link", "active_relationship"])
 def test_us04_independent_conflict_guards(service_data, guard):
+    # Set one blocker per row so an earlier rejection cannot hide a missing later check.
     asset = db_json.DB["hardware_assets"]["HW-001"]
     if guard == "unavailable":
         asset["status"] = "Under Maintenance"
@@ -182,6 +183,7 @@ def test_manager_api_decisions(inventory):
             assert client.get(url + "ment").status_code == expected
         client.app_state["user"] = {"role": "Asset Manager", "user_id": ACTOR}
         assert client.get(url + "ment").status_code == 404
+        # Once E1 succeeds, E2 must hit the occupied-asset branch.
         for employee, expected in [("missing", 404), ("E3", 409), ("E1", 201), ("E2", 409)]:
             response = client.post(url, json={"employee_id": employee})
             assert response.status_code == expected

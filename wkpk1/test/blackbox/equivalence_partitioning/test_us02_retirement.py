@@ -23,6 +23,7 @@ class Partitions(Retirement):
             self.record()
 
     def test_unavailable(self):
+        # Both states block reassignment, but disposal can still follow retirement.
         db_json.DB["employees"]["E1"] = {"status": "Active"}
         for action, fields in [("Retire", {}), ("Dispose", DISPOSAL)]:
             self.record(action=action, **fields)

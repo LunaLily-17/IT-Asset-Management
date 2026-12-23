@@ -84,6 +84,7 @@ class CustodyMenu(Registration):
         self.assertEqual(db_json.load_db(), before)
 
     def test_return_without_employee_directory_and_duplicate_attempt(self):
+        # The loan still identifies the employee after the directory is cleared.
         db_json.DB["employees"]["E1"] = {"status": "Active"}
         key = service.register_asset(HardwareRegistrationRequest(**HW), "2")["asset_id"]
         service.assign_asset(key, AssetAssignmentRequest(employee_id="E1"), "2")

@@ -7,6 +7,7 @@ class Frames(Discovery):
 
 
 def scenarios():
+    # Invalid selections use None for rejection. An empty inventory is a valid empty result.
     frames=re.split(r"Test Case\s+",(DOCS/"search.tsl").read_text())[1:]
     if len(frames)!=15:
         raise ValueError("Review updated TSL frames")

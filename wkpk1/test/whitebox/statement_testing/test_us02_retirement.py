@@ -9,6 +9,7 @@ from wkpk1.test.retirement import Retirement, life
 
 class History(Retirement):
     def test_terminal_history(self):
+        # Link retirement and disposal to their own audit events after reload.
         menu = AssetManagerMenu({"user_id": "42"}, None)
         retire = [self.key, "Retire", "", "Old", "", "", ""]
         dispose = [self.key, "Dispose", "2025-01-02", "Waste", "A1", "Sold", "C1,C2", ""]

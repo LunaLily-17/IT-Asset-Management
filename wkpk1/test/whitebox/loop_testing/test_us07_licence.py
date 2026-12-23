@@ -4,6 +4,7 @@ from wkpk1.test.retirement import DISPOSAL, request
 
 class Installations(Licences):
     def test_installation_snapshots(self):
+        # Retirement and disposal shrink the next count without changing old snapshots.
         licence = self.add(licence_type="Per User")
         self.assertEqual(self.assess(licence)["installation_asset_ids"], [])
         keys = []

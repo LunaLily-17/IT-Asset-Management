@@ -37,6 +37,7 @@ def test_text_limit(inventory, field, limit, delta):
     "row,category", [("0", "Hardware"), ("1", "Hardware"), ("2", "Software"), ("3", "Software")]
 )
 def test_first_and_last_asset_row(inventory, row, category):
+    # Rows 1 and 2 select directly. Only their outside neighbours should consume a retry.
     from wkpk1.test.custody import menu_session
 
     outside = row in ("0", "3")

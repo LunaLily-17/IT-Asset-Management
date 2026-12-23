@@ -23,6 +23,7 @@ def test_bv03_trim_title(client, hardware):
 
 @pytest.mark.parametrize("cost,valid", [(0, True), (0.01, True), (-0.01, False), ("abc", False), ("NaN", False), ("Infinity", False)])
 def test_bv04_cost_boundaries(client, software, cost, valid):
+    # One cent either side of zero tests the lower bound. Non-finite numbers fail separately.
     software["cost"] = cost
     response = client.post("/assets", json=software)
     assert response.status_code == (201 if valid else 422)

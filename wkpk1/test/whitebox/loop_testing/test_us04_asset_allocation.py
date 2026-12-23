@@ -8,6 +8,7 @@ from wkpk1.test.custody import assets, db, inventory
     "size,match", [(0, None), (1, None), (1, 0), (2, 1), (5, 0), (5, 3), (5, None)]
 )
 def test_active_scan(inventory, size, match):
+    # A hit stops at the matching row. A miss must exhaust the scan.
     visited = []
 
     class Observed(dict):

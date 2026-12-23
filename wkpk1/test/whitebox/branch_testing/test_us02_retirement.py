@@ -14,6 +14,7 @@ class Rollback(Retirement):
         self.assertEqual(db_json.load_db(), before)
 
     def test_menu_retries_and_cancellation(self):
+        # Cancelling after several retries must leave no partial retirement.
         from contextlib import redirect_stdout
         from io import StringIO
 
@@ -54,6 +55,7 @@ from wkpk1.test.retirement import life, service, DISPOSAL
 class RetirementStorage(Retirement):
     def test_status_history_collision_retries(self):
         db_json.DB["asset_status_history"]["HIS-000000000000"] = {"asset_id":"other"}
+        # Only the third UUID changes the 12-digit prefix used for the ID.
         with patch.object(life, "uuid4", side_effect=[UUID(int=1), UUID(int=2), UUID(int=1<<80)]):
             self.record()
         history = db_json.load_db()["asset_status_history"]

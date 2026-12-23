@@ -59,6 +59,7 @@ def test_cp08_missing_software_fields(client, software, field):
 
 @pytest.mark.parametrize("category,asset_type", [("Hardware", "Application"), ("Software", "Laptop")])
 def test_cp09_wrong_category_type(client, hardware, software, category, asset_type):
+    # Each type is valid in the opposite category, isolating an incompatible pairing.
     request = hardware if category == "Hardware" else software
     request["asset_type"] = asset_type
     assert client.post("/assets", json=request).status_code == 422

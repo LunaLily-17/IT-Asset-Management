@@ -3,6 +3,7 @@ from wkpk1.test.asset_update import Update, life
 
 class Boundaries(Update):
     def test_text_lengths(self):
+        # Check the shortest nonempty edit and both sides of the 150-character ceiling.
         for field in ("title", "location"):
             for size in (1, 149, 150):
                 value = "a" * size

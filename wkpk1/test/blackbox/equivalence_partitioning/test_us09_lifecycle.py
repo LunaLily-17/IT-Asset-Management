@@ -38,6 +38,7 @@ class ManualChanges(Lifecycle):
         self.reject(life.AssetNotFound, life.get_status_history, "missing")
 
     def test_workflow_owned_states(self):
+        # Manual changes must not bypass the workflow that owns the current status.
         service.assign_asset(self.key, self.assignment, "42")
         for target in (AVAILABLE, HELD):
             self.reject(life.WorkflowConflict, self.move, target)

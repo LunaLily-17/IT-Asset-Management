@@ -5,6 +5,7 @@ from wkpk1.test.asset_update import Update, life, service
 
 class RandomEdits(Update):
     def test_partial_updates(self):
+        # Overlay only the sampled fields on the original to detect changes to omitted fields.
         rng = Random(7)
         for i in range(40):
             key = rng.choice([self.hw, self.sw, self.vm])

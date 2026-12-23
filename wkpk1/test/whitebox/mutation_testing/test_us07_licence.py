@@ -25,6 +25,7 @@ class Mutations(Licences):
                 self.assertNotEqual(mutant(*args)[0], expected)
 
     def test_expiry_and_count(self):
+        # One seat in use on expiry day tests equality at both limits.
         licence = self.add(expiry_date=TODAY, entitlements=1)
         self.install()
         self.assertEqual(self.assess(licence)["outcome"], "Compliant")

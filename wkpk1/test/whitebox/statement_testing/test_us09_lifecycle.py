@@ -9,6 +9,7 @@ from wkpk1.test.lifecycle import HELD, Lifecycle
 
 class Terminal(Lifecycle):
     def test_status_and_history(self):
+        # Read history again to distinguish the saved reason from the prompt text.
         menu = AssetManagerMenu({"user_id": "42", "full_name": "Manager"}, None)
         answers = ["12", "2", self.key, "1", self.key.lower(), "2", "Safety check", "2", "1", "0", "0"]
         output = StringIO()

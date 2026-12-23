@@ -16,6 +16,7 @@ def test_return_transfer_tree(inventory):
         "due early": [move == 1, due < day],
         "transfer early": [move == 1, due >= day, day < 0],
         "transferred": [move == 1, due >= day, day >= 0],
+        # The constraints due >= day >= 0 rule out a due date before handover.
         "infeasible due before original handover": [move == 1, due >= day, day >= 0, due < 0],
     }
     key = inventory["Software"]

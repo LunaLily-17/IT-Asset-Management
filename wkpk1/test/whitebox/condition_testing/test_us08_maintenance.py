@@ -15,6 +15,8 @@ class Decisions(Maintenance):
                     if target in allowed:
                         self.assertEqual(self.change(row, target)["status"], target)
                     else:
+                        # Scheduled fails validation before the workflow checks the
+                        # transition.
                         error = ValueError if target == "Scheduled" else life.WorkflowConflict
                         self.reject(error, self.change, row, target)
 

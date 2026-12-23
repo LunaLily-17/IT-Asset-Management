@@ -35,6 +35,7 @@ def test_br04_reject_unsupported_service_type(client):
 
 
 def test_br05_generate_id_retries_collision(client):
+    # Force a retry by drawing an occupied prefix before a free one.
     fake_uuid = type("FakeUUID", (), {"hex": "0123456789abcdef0123456789abcdef"})()
     collection = {"HW-0123456789AB": {}}
     with patch.object(asset_service, "uuid4", side_effect=[fake_uuid, type("FakeUUID", (), {"hex": "fedcba9876543210"})()]):

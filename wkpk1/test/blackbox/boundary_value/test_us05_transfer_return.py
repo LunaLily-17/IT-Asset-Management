@@ -49,6 +49,7 @@ def test_custody_dates(inventory, operation, delta):
     "choice,expected", [("0", "Good"), ("1", "Good"), ("4", "Damaged"), ("5", "Damaged")]
 )
 def test_condition_choice_limits(inventory, choice, expected):
+    # Only choices outside 1–4 should consume the retry supplied by name.
     from wkpk1.test.custody import menu_session
 
     key = inventory["Software"]

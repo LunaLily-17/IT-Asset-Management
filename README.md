@@ -89,15 +89,9 @@ unset ITAM_DATA_DIR
 
 ### Asset Manager Testing
 
-Open the project in PyCharm with a Python 3.12 virtual
-environment. Run the following commands from the project
-root in the PyCharm Terminal with the environment activated.
-
-Install the testing dependencies:
-
-```bash
-python -m pip install -r scripts/story-requirements.txt
-```
+Follow [Section 4](#4-how-to-run) to set up the Python 3.12 environment and
+install the root `requirements.txt`. With that environment activated, run
+the following commands from the project root.
 
 Use a temporary database to preserve existing application data:
 

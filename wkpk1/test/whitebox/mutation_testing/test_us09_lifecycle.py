@@ -15,6 +15,7 @@ class GuardMutations(Lifecycle):
             self.assertTrue(life.is_transition_allowed("Assigned", AVAILABLE))
 
     def test_active_work_guards(self):
+        # Hold the asset with live work so negating either guard wrongly permits release.
         self.add("In Progress")
         self.reject(life.WorkflowConflict, self.move, AVAILABLE)
         for old, new in [('current == "Under Maintenance"', 'current != "Under Maintenance"'),

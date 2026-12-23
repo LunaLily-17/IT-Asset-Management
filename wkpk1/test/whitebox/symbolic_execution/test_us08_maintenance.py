@@ -5,6 +5,7 @@ from wkpk1.test.maintenance import Maintenance
 
 class Availability(Maintenance):
     def test_release_models(self):
+        # Block each solved pair to try both closure methods with and without other work.
         other_active, cancel = Bool("other_active"), Bool("cancel")
         release = Not(other_active)
         solver = Solver()

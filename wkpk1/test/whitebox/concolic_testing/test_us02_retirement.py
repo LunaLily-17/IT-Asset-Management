@@ -7,6 +7,7 @@ from services.asset_lifecycle_service import WorkflowConflict, check_disposal_al
 
 class Concolic(TestCase):
     def test_flip_executed_guards(self):
+        # Flip one observed guard at a time. Several paths share the same outcome.
         status, action, assigned, maintenance = z3.Ints("status action assigned maintenance")
         solver = z3.Solver()
         for value, limit in zip((status, action, assigned, maintenance), (2, 1, 1, 1)):

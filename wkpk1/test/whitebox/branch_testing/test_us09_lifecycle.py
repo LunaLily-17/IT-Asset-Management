@@ -109,6 +109,7 @@ class Rejections(Lifecycle):
             self.reject(OSError, self.move, AVAILABLE)
         self.move(AVAILABLE, "Repair verified")
         db_json.load_db()
+        # Separate the hold caused by the return from the later manual release.
         rows = self.history()
         self.assertEqual([(r["source"], r["new_status"]) for r in rows],
                          [("return", HELD), ("lifecycle", AVAILABLE)])

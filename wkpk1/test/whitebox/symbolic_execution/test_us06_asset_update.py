@@ -5,6 +5,7 @@ from wkpk1.test.asset_update import Update, life
 
 class SymbolicLimits(Update):
     def test_length_and_cost_regions(self):
+        # Solve all four validity combinations, including the case where both fields fail.
         length, cents = Int("length"), Int("cents")
         valid_text = And(length >= 1, length <= 150)
         valid_cost = cents >= 0

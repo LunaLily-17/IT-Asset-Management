@@ -19,6 +19,7 @@ def replay(model, symbols):
 
 class Symbolic(TestCase):
     def test_first_matching_guard(self):
+        # Exclude earlier guards so each replay reaches its intended rejection.
         bits = z3.Bools("assigned disposed retired retire maintenance")
         assigned, disposed, retired, retire, maintenance = bits
         solver = z3.Solver()

@@ -55,6 +55,7 @@ from copy import deepcopy
 
 class ActorIdentity(Update):
     def check_actor(self, actor):
+        # All three missing or blank actors must leave inventory and audit intact.
         before = deepcopy(db_json.DB)
         disk = db_json.DB_FILE_PATH.read_bytes()
         try:

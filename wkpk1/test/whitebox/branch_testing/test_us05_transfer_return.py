@@ -20,6 +20,7 @@ class ReturnBranches(Registration):
             self.assertEqual(lifecycle.status_after_return(condition), "Under Maintenance")
 
     def test_transfer_rollback_when_atomic_save_fails(self):
+        # Fail the final file swap to check that the old loan survives the transfer.
         db_json.DB["employees"].update(E1={"status": "Active"}, E2={"status": "Active"})
         key = service.register_asset(HardwareRegistrationRequest(**HW), "2")["asset_id"]
         old = service.assign_asset(key, AssetAssignmentRequest(employee_id="E1"), "2")

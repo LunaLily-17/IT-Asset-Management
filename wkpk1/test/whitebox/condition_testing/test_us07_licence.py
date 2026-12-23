@@ -20,6 +20,7 @@ def expected(kind, seats, count, expired, conflict):
 
 class TruthTable(TestCase):
     def test_decision_precedence(self):
+        # Several rules can give the same outcome. The first reason identifies which rule won.
         rows = product(TYPES, (None, 0, 5), (0, 4, 5, 6), (False, True), (False, True))
         for kind, seats, count, expired, conflict in rows:
             outcome, reason = expected(kind, seats, count, expired, conflict)

@@ -22,6 +22,7 @@ class ConcolicLookup(TestCase):
                     break
             if i in (0, 1):
                 path.append((target == 1 - i, actual))
+            # Two sources allow both outcomes. The other four can only reject.
             signature = (current, actual)
             if signature in seen:
                 continue

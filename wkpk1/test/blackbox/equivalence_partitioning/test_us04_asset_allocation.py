@@ -85,6 +85,7 @@ class Allocation(Registration):
         self.reject(self.hw, "E1", 422, assignment_date="2026-02-01", due_date="2026-01-31")
 
     def test_duplicate_and_conflicting_employee(self):
+        # Contrast a repeat request with a second claimant while the original loan is active.
         db_json.DB["employees"].update(E1={"status": "Active"}, E2={"status": "Active"})
         result = self.client.post(f"/assets/{self.sw}/assign", json={"employee_id": "E1"})
         self.assertEqual(result.status_code, 201)

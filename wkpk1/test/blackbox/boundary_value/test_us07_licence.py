@@ -21,6 +21,7 @@ class Boundaries(Licences):
         self.assertEqual(life.mask_licence_key("123456789"), "****-6789")
 
     def test_seats(self):
+        # Zero is valid capacity. With five seats, the sixth installation is the first excess.
         with self.assertRaises(ValueError):
             self.add(entitlements=-1)
         for seats in (0, 1):
@@ -29,6 +30,7 @@ class Boundaries(Licences):
             self.assertEqual(life.evaluate_compliance(5, count, False, False)[0], outcome)
 
     def test_expiry(self):
+        # Today still counts as valid. Yesterday matters only once the product is installed.
         for offset in (-1, 0, 1):
             product = f"Editor {offset}"
             licence = self.add(product=product, expiry_date=TODAY + timedelta(days=offset))

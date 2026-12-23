@@ -10,6 +10,7 @@ class ConcolicEdits(Update):
         seen = set()
         while pending:
             values = pending.pop()
+            # A missing manufacturer ends the path before the model check.
             path = values if values[0] else values[:1]
             if path in seen:
                 continue

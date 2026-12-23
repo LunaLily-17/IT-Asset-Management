@@ -44,5 +44,6 @@ class History(Lifecycle):
             rows[str(size)] = {"asset_id":self.other,"status":"In Progress"}
             self.assertFalse(life._has_work_in_progress(db_json.DB,self.key))
         rows["match"]={"asset_id":self.key,"status":"In Progress"}
+        # Reading past the first match would raise KeyError on this incomplete row.
         rows["unread"]={}
         self.assertTrue(life._has_work_in_progress(db_json.DB,self.key))

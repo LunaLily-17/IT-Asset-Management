@@ -15,6 +15,7 @@ class History(Maintenance):
         self.assertEqual(life.get_maintenance_history(self.key)[0]["notes"], [])
 
     def test_last_active_record_controls_release(self):
+        # Only the first start and last closure should change availability.
         self.add("In Progress", key=self.other)
         first = self.add("In Progress")
         second = self.add("In Progress")

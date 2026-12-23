@@ -20,7 +20,7 @@ Coverage percentages are shown as **statements / branches**. The union counts ea
 | US-08 Maintenance | #9 | 105 | 0 | 100 / 100 | 40.48 / 33.03 | 72 |
 | US-09 Lifecycle | #10 | 66 | 0 | 100 / 100 | 35.82 / 22.51 | 36 |
 
-All nine technique means remain below the 85% target. The four corrected stories were remeasured with coverage.py. Other figures come from the unchanged baseline suites. Functions shared between stories count in each applicable scope.
+Combined statement coverage ranged from 98.89% to 100%, while branch coverage ranged from 96.74% to 100% across the nine user stories. Individual techniques exercised different execution paths, resulting in varying coverage levels. Coverage was remeasured using coverage.py for the four corrected stories, with baseline measurements retained for unchanged suites. Shared functions were included in each applicable user story.
 
 ## Corrected regressions
 
@@ -41,12 +41,10 @@ Separate Pynguin 0.48.0 RANDOM replays recorded 459 passes, 819 expected failure
 
 ## Reproduce the tests
 
-From the repository root on Python 3.12, install the [pinned dependencies](../../scripts/story-requirements.txt) once. University Linux verification remains pending.
+Follow [Section 4 of the root README](../../README.md#4-how-to-run) to install [requirements.txt](../../requirements.txt) in a Python 3.12 virtual environment. Run the commands below from the repository root with that environment activated. University Linux verification remains pending.
 
 ```sh
-python3.12 -m venv ../.venv-coursework
-P=../.venv-coursework/bin/python
-"$P" -m pip install -r scripts/story-requirements.txt
+P=python
 export PYTHONDONTWRITEBYTECODE=1
 export ITAM_DATA_DIR=$(mktemp -d)
 "$P" -m pytest -q --tb=short wkpk1/test/*/*/test_us0[1-9]_*.py
@@ -60,7 +58,7 @@ The packages are `wkpk1.test.blackbox.<technique>` and `wkpk1.test.whitebox.<tec
 "$P" scripts/run_story_tests.py --story 7 --group research
 ```
 
-Optional generation requires the TSLGenerator `tsl` executable (revision `1c05905`) and Pynguin. Use disposable storage and review generated code before replay.
+Optional generation requires the TSLGenerator `tsl` executable (revision `1c05905`) and Pynguin from the [pinned research dependencies](../../scripts/story-requirements.txt). Use disposable storage and review generated code before replay.
 
 ```sh
 tsl docs/testing/issue-7/edit.txt -o "$ITAM_DATA_DIR/edit.tsl"

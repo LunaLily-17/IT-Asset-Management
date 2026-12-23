@@ -7,6 +7,7 @@ from wkpk1.test.asset_update import Update, db_json, life
 
 class Mutations(Update):
     def test_change_detection(self):
+        # The repeated edit exposes both missing and duplicate audit events.
         source = getsource(life.update_asset)
         for original, replacement in (("!= value", "== value"), ("if changed:", "if False:"),
                                       ("if changed:", "if True:")):

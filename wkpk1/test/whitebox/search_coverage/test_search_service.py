@@ -28,6 +28,7 @@ def test_wb04_service_filters_model_and_location(client, hardware):
 
 
 def test_wb05_service_filters_before_pagination(client, hardware):
+    # An offset past the only match empties the page but leaves the total at one.
     client.post('/assets', json=hardware)
     items, total = asset_service.search_assets(category='Hardware', limit=2, offset=5)
     assert items == [] and total == 1
