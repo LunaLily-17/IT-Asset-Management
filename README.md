@@ -46,7 +46,7 @@ In PyCharm, open the extracted `IT-Asset-Management` folder containing `cli.py` 
 
 Open the project in PyCharm and run the following commands
 from the project root in the PyCharm Terminal to create and
-activate a Python 3.12 virtual environment on Linux.
+activate a Python 3 virtual environment on Linux.
 
 ```bash
 python3 -m venv .venv
