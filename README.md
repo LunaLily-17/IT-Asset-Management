@@ -34,9 +34,19 @@ The system has four user roles.
 
 ## 4. How to Run
 
+### Extracting the Project Archive
+
+Download the submitted `IT-Asset-Management.zip` archive. Use your operating system's extraction utility or run the following command on Linux from the download directory.
+
+```bash
+unzip IT-Asset-Management.zip
+```
+
+In PyCharm, open the extracted `IT-Asset-Management` folder containing `cli.py` and `requirements.txt`. Continue with the environment setup and launch instructions below.
+
 Open the project in PyCharm and run the following commands
 from the project root in the PyCharm Terminal to create and
-activate a Python 3.12 virtual environment on Linux.
+activate a Python 3 virtual environment on Linux.
 
 ```bash
 python3 -m venv .venv

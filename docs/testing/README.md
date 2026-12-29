@@ -67,6 +67,56 @@ tsl docs/testing/issue-7/edit.txt -o "$ITAM_DATA_DIR/edit.tsl"
 
 The tests read the original specifications, frames and mutation replay inputs under `docs/testing/issue-N/`. The separate coursework evidence bundle contains the case register, coverage details, research traces and original tool outputs. For historical registration checks, copy the bundle’s `docs/testing/issue-2/` into the same location in a disposable checkout before running `"$P" scripts/audit_testing_completeness.py --story 2`. The regression suite needs no external evidence.
 
+### Testing environment
+
+Run these commands from the project root in the same Bash session. Each loop prints a separate coverage report for each listed technique. The combined command reports coverage across `services.asset_service` and `services.asset_lifecycle_service` for all matching files, including symbolic and concolic tests.
+
+```bash
+source .venv/bin/activate
+export ITAM_DATA_DIR="$(mktemp -d)"
+```
+
+### Black-box testing and coverage by technique
+
+```bash
+for t in equivalence_partitioning boundary_value category_partition decision_table random_testing
+do
+    echo "Testing: $t"
+    python -m pytest -q --cov=services.asset_service \
+    --cov=services.asset_lifecycle_service \
+    --cov-branch --cov-report=term \
+    wkpk1/test/blackbox/"$t"/test_us0[1-9]_*.py
+done
+```
+
+### White-box testing and coverage by technique
+
+```bash
+for t in statement_testing branch_testing condition_testing loop_testing mutation_testing
+do
+    echo "Testing: $t"
+    python -m pytest -q --cov=services.asset_service \
+    --cov=services.asset_lifecycle_service \
+    --cov-branch --cov-report=term \
+    wkpk1/test/whitebox/"$t"/test_us0[1-9]_*.py
+done
+```
+
+### Combined Asset Manager testing and coverage
+
+```bash
+python -m pytest -q --cov=services.asset_service \
+--cov=services.asset_lifecycle_service \
+--cov-branch --cov-report=term \
+wkpk1/test/*/*/test_us0[1-9]_*.py
+```
+
+### Restore the default database location
+
+```bash
+unset ITAM_DATA_DIR
+```
+
 ---
 
 # System Administrator testing
